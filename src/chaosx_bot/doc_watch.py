@@ -21,7 +21,7 @@ from typing import Any, Awaitable, Callable
 
 import asyncio
 
-from .topic_guides import THREE_D_LINKS, TRIPO_SIGNUP_URL
+from .topic_guides import THREE_D_INSTALL, THREE_D_LINKS, TRIPO_SIGNUP_URL
 
 FORUM_CHANNEL_ID = 1564173204858085480  # 🧙‍♂️┃skills-tools-workflows
 POST_TITLE = "3D units for HOI4: Tripo + Blender workflow (Agentic HOI4 Modding)"
@@ -73,22 +73,20 @@ def _now() -> str:
 
 def post_body() -> str:
     return (
-        "Turn a picture into an animated HOI4 unit. Tripo makes the model (for most types also the rig and clips); "
-        "the kit picks the clips, fits the skin and Blender writes the game's `.mesh` and `.anim` files. Tanks, "
-        "planes, ships and buildings go the same way.\n\n"
+        "Turn a picture into an animated HOI4 unit. Tripo makes the model and, for most units, the rig and clips. "
+        "The kit picks the clips and fits the skin. HOI4 Blender Tools writes the game's `.mesh` and `.anim` files. "
+        "You can also make tanks, planes, ships and buildings.\n\n"
         "**Install**\n"
-        "- Tick **3D models workflow** in HOI4 Agentic Setup. Tripo needs no key; add a Meshy key only if you want to use Meshy.\n"
-        "- macOS (Apple Silicon) and Linux: Setup doesn't offer 3D there yet, so run the three commands on the setup page for now.\n"
-        "- Blender, uv and the HOI4 mesh add-on install for your user only: pinned, checksum-verified, no admin.\n"
+        "- On Windows, Apple silicon Macs or Linux, tick **3D models workflow** in HOI4 Agentic Setup 1.0.0 or later.\n"
+        f"- {THREE_D_INSTALL} The setup guide also covers manual installation.\n"
         "- Stuck? Run `doctor.py` first. Each FAIL line says the fix.\n\n"
         f"**Reaching Tripo** (recommended). New to Tripo? [Sign up with this link](<{TRIPO_SIGNUP_URL}>) to get "
-        "the invite benefits. Your agent finds the route you have, or explains how to set one up:\n"
-        "1. It drives Tripo in your Chrome (Claude in Chrome).\n"
-        "2. You click through Tripo and it gives you each step.\n"
-        "3. Tripo API with your own key: coming. Supported, but not recommended (cost).\n"
-        "Meshy is supported too (with your own Meshy key), but Tripo is recommended for the best results. Each preset "
-        "also has a Tripo Agentic Canvas "
-        "workflow (a few more credits; Tripo is rolling Canvas out by plan).\n\n"
+        "the invite benefits.\n"
+        "1. Connect Tripo Studio MCP and sign in to Tripo. You can use your account without an API key.\n"
+        "2. Your agent can use Claude in Chrome or walk you through the Tripo website.\n"
+        "3. The Tripo API is an optional route with separate billing.\n"
+        "You can also use Meshy with your own key. Each preset has a Tripo Agentic Canvas workflow if your plan "
+        "includes Canvas. It costs a few more credits.\n\n"
         "**Approval:** you get a still sheet and short videos of the animations before a unit goes in.\n"
         "**Status:** in active development. Attacks and weapon handling are still being improved, so results "
         "aren't perfect yet."

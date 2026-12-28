@@ -26,8 +26,13 @@ THREE_D_LINKS: tuple[tuple[str, str], ...] = (
     ("HOI4 Agentic Setup", "https://github.com/hoopsmc/HOI4-Mod-Setup/releases/latest"),
 )
 
+THREE_D_INSTALL = (
+    "Setup uses your newest supported Blender or installs Blender 5.3.1. "
+    "It installs HOI4 Blender Tools 0.1.0 and uv for your user account."
+)
+
 _THREE_D_RE = re.compile(
-    r"(?<![a-z0-9])(?:3d|3-d|tripo|meshy|blender|io_pdx_mesh|\.mesh|\.anim|rigg?ing|rigged|skinning|"
+    r"(?<![a-z0-9])(?:3d|3-d|tripo|meshy|blender|pdx[ _-]?mesh|\.mesh|\.anim|rigg?ing|rigged|skinning|"
     r"agentic canvas|motion library|doctor\.py|unit models?|animated units?|3d units?)(?![a-z0-9])",
     re.IGNORECASE,
 )
@@ -40,27 +45,28 @@ def three_d_guide() -> str:
         "(indexed as tooling/agentic-modding/docs/3d-*.md and tooling/agentic-modding/.tools/3d_pipeline/README.md) "
         "and these facts. If the pages do not cover something, say so plainly and point to the quick start; never guess.\n"
         "- What it does: a picture (made from references) becomes an animated HOI4 unit. Tripo makes the model, and for "
-        "most types the rig and the animation clips; the kit picks the clips by measurement, fits the skin, and Blender "
-        "writes the game's .mesh and .anim files at vanilla's size. Static models (tanks, planes, ships, buildings, "
+        "most types the rig and the animation clips. The kit picks the clips by measurement, fits the skin and "
+        "uses HOI4 Blender Tools to write the game's .mesh and .anim files at vanilla's size. Static models (tanks, planes, ships, buildings, "
         "landmarks) take the same route.\n"
-        "- Install: tick '3D models workflow' in HOI4 Agentic Setup. Tripo needs no key; the Meshy key is optional, for "
-        "users who want Meshy. On macOS (Apple Silicon) and Linux, Setup does not offer 3D yet, so they run the three "
-        "commands on the setup page for now. It installs "
-        "Blender, uv and the HOI4 mesh add-on for that user only: pinned versions, SHA-256 checked, no admin rights. "
-        "Python 3.11-3.13 (not 3.14); Intel Macs are not supported.\n"
+        "- Tick '3D models workflow' in HOI4 Agentic Setup 1.0.0 or later on Windows, Apple silicon Macs or Linux. "
+        f"{THREE_D_INSTALL} The setup page also has manual instructions for each platform. "
+        "The kit supports Python 3.11 through 3.13.\n"
+        "- To edit an existing .mesh or .anim in Blender, use HOI4 Blender Tools. "
+        "Link the [standalone add-on](https://github.com/hoopsmc/hoi4-blender-tools). "
+        "Blender Lab MCP 1.0.3 is optional for live authoring. The add-on can open and export files on its own.\n"
         "- Something broken: send them to doctor.py first (Windows `py -3.13 .tools/3d_pipeline/doctor.py`; macOS/Linux "
         "`python .tools/3d_pipeline/doctor.py` inside the kit's Python environment). Every FAIL line prints its fix.\n"
-        "- Tripo is the recommended provider. Routes: (1) the agent drives Tripo's website in the user's Chrome "
-        "(Claude in Chrome); (2) the user clicks through Tripo by hand and the agent gives each step; (3) the Tripo API "
-        "with the user's own key: coming, will be supported but is not recommended because of its cost. The agent "
-        "checks which route is ready (tripo/access_route.py) and explains how to set one up.\n"
+        "- Tripo is the recommended provider. Start with Tripo Studio MCP using the user's own sign-in. "
+        "The agent can also drive the website through Claude in Chrome or guide the user through it. "
+        "These routes need no API key. The separately billed Tripo API is opt-in and not recommended. "
+        "See the setup page for route selection and costs.\n"
         f"- Tripo account: whenever someone needs to sign up to Tripo for the 3D workflow, recommend this invite link "
         f"(signing up through it gives invite benefits): {TRIPO_SIGNUP_URL}\n"
         "- Meshy: supported (with the user's own Meshy key) for anyone who wants it; Tripo is the recommended provider "
         "because the kit's presets and checks are tuned on Tripo models.\n"
         "- Tripo Agentic Canvas: every preset has a Canvas workflow, node by node in the Canvas page. It costs about "
-        "15 credits more per model, and Tripo is still rolling Canvas out by plan. Shared one-click Canvas links are "
-        "coming: link them only once they appear on the Canvas page.\n"
+        "15 credits more per model, and Tripo is still rolling Canvas out by plan. Use only shared links "
+        "listed on the current Canvas page.\n"
         "- Humanoids use a shared skeleton, skinning and a curated motion library (release motion-humanoid-v1), so "
         "results are more reliable.\n"
         "- Approval: before a unit is used, the kit renders a still sheet and short videos of its animations for the "
