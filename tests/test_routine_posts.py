@@ -19,6 +19,7 @@ from chaosx_bot.routine_posts import (
     git_commits_between,
     git_files_touched,
     git_head_sha,
+    git_themes,
     is_interval_due,
     is_weekly_due,
     DIGEST_MAX_CHARS,
@@ -469,3 +470,53 @@ def test_digest_fallback_states_change_count_when_areas_are_unavailable():
     digest = digest_fallback(signals)
     assert "181 changes landed in the last 7 days" in digest
     assert len(digest) <= DIGEST_MAX_CHARS
+
+
+@pytest.mark.asyncio
+async def test_owner_link_renames_are_not_counted_as_mod_work(tmp_path):
+    """Hoops 2026-12-28: the digest read the GitHub-owner rename commits as event content and portrait art."""
+    _git(tmp_path, "init", "-q", "-b", "main")
+    _git(tmp_path, "config", "user.email", "tests@example.com")
+    _git(tmp_path, "config", "user.name", "ChaosX tests")
+    (tmp_path / "events").mkdir()
+    (tmp_path / "interface").mkdir()
+    (tmp_path / "events" / "000_chaosx_events.txt").write_text(
+        'option = { name = "https://github.com/hoopsmc/Chaos-Redux" }\n', encoding="utf-8"
+    )
+    (tmp_path / "interface" / "main.gui").write_text(
+        "instantTextBox = { text = \"https://github.com/hoopsmc/Chaos-Redux\" }\n", encoding="utf-8"
+    )
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-q", "-m", "Rename GitHub owner klimPaskov to hoops-mccann-dev in links, URLs and config")
+    (tmp_path / "interface" / "main.gui").write_text(
+        "instantTextBox = { text = \"https://github.com/hoopsmc/Chaos-Redux\" }\n# owner link\n", encoding="utf-8"
+    )
+    _git(tmp_path, "commit", "-q", "-am", "Links to the current owner name")
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "016_base_portrait_source_handoff.md").write_text("Hoops McCann\n", encoding="utf-8")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-q", "-m", "Use public developer name Hoops McCann in 016_base_portrait_source_handoff.md")
+
+    summary = await git_commit_summary(tmp_path, since_days=7)
+    assert summary["count"] == 3
+    assert summary["changes"] == 0
+    assert summary["notable"] == []
+    assert await git_themes(tmp_path, since_days=7) == []
+    assert await git_change_areas(tmp_path, since_days=7) == []
+
+    signals = _signals() | {
+        "commits": summary,
+        "change_areas": [],
+        "themes": [],
+        "issues": {"available": True, "opened": [], "closed": []},
+    }
+    prompt = build_digest_prompt(signals=signals)
+    assert "Work completed in that week: 0 changes" in prompt
+    assert "No player-facing change landed this week" in prompt
+    # A real content change in the same week still counts.
+    (tmp_path / "events" / "zombie.txt").write_text("outbreak\n", encoding="utf-8")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-q", "-m", "Add zombie outbreak event")
+    summary = await git_commit_summary(tmp_path, since_days=7)
+    assert summary["changes"] == 1
+    assert summary["notable"] == ["Add zombie outbreak event"]

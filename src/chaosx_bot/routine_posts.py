@@ -200,6 +200,20 @@ _BOOKKEEPING_RE = re.compile(
     r"scope the |merge the |update$|wip$|cleanup$|typo)",
     re.IGNORECASE,
 )
+# Commits that only rename the project's own links, owner name or attribution — never a change to the mod.
+# On the week of the GitHub owner rename they were the only commits on master, and the digest described them as
+# "event content" and "art and portrait work" because their file names mention events and portraits (2026-12-28).
+_LINK_RENAME_RE = re.compile(
+    r"^(links? to the|use public developer name|rename (the )?github owner|update (the )?ko-?fi link|"
+    r"update (the )?(public )?(links?|urls?|owner name)\b)",
+    re.IGNORECASE,
+)
+
+
+def _muted_subject(subject: str) -> bool:
+    """True for bookkeeping or link/owner-rename subjects: not a change to the mod itself."""
+    text = (subject or "").strip()
+    return bool(text) and bool(_BOOKKEEPING_RE.match(text) or _LINK_RENAME_RE.match(text))
 
 
 # --------------------------------------------------------------------------------------
@@ -380,7 +394,8 @@ async def git_commit_summary(
     rows = [line for line in out.splitlines() if line.strip()]
     subjects = [row.split("|", 3)[3].strip() for row in rows if row.count("|") >= 3]
     authors = sorted({row.split("|", 3)[2].strip() for row in rows if row.count("|") >= 3})
-    notable = [s for s in subjects if s and not _BOOKKEEPING_RE.match(s)]
+    content = [s for s in subjects if s and not _muted_subject(s)]
+    notable = [s for s in content if s]
     # One bulk pass ("Restore historical eventN localisation wording" x39) used to fill every notable slot,
     # hiding the rest of the week's work. Keep the first of each subject shape, so the sample spans topics.
     seen_shapes: set[str] = set()
@@ -396,8 +411,9 @@ async def git_commit_summary(
     return {
         "available": True,
         "count": len(rows),
+        "changes": len(content),
         "subjects": subjects,
-        "notable": diverse or notable[:MAX_NOTABLE_COMMITS] or subjects[:MAX_NOTABLE_COMMITS],
+        "notable": diverse or notable[:MAX_NOTABLE_COMMITS],
         "authors": authors,
         "latest": subjects[0] if subjects else "",
     }
@@ -436,7 +452,7 @@ async def git_themes(
     )
     if code != 0:
         return []
-    subjects = [line for line in out.splitlines() if line.strip()]
+    subjects = [line for line in out.splitlines() if line.strip() and not _muted_subject(line)]
     counted: list[dict[str, Any]] = []
     for label, pattern in _THEME_RULES:
         n = sum(1 for s in subjects if pattern.search(s))
@@ -492,7 +508,7 @@ async def git_change_areas(
     """
     code, out, _ = await _run(
         ["git", "log", rev, *_git_window_args(since_days=since_days, since=since, until=until), "--name-only",
-         "--pretty=format:@@%h"],
+         "--pretty=format:@@%h|%s"],
         cwd=repo,
     )
     if code != 0:
@@ -502,9 +518,14 @@ async def git_change_areas(
     # (Hoops, 2026-10-19). A commit counts once per area however many files it carries.
     counts: dict[str, int] = {}
     seen_areas: set[str] = set()
+    muted = False
     for line in out.splitlines():
         if line.startswith("@@"):
+            _sha, _, subject = line[2:].partition("|")
+            muted = _muted_subject(subject)
             seen_areas = set()
+            continue
+        if muted:
             continue
         label = area_label(line)
         if label and label not in seen_areas:
@@ -847,16 +868,32 @@ def build_digest_prompt(*, signals: dict[str, Any], max_chars: int = DIGEST_MAX_
     server = signals.get("server") or {}
     playtests = signals.get("playtests") or []
     areas = signals.get("change_areas") or []
+    # Commits that are only bookkeeping or link/owner renames never count as mod work: on the week of the
+    # GitHub owner rename they were the only commits on master and the digest invented "event content" and
+    # "art and portrait work" from their file names (Hoops, 2026-12-28).
+    content_count = int(commits.get("changes", commits.get("count", 0)) or 0)
+    quiet = int(commits.get("count", 0) or 0) > 0 and content_count == 0
+    areas_line = (
+        "none — no player-facing work landed this week"
+        if quiet
+        else change_area_facts_line(areas)
+    )
+    naming_line = (
+        "- No player-facing change landed this week (every commit was internal bookkeeping or a link/owner "
+        "rename): say plainly that no mod changes landed this week and describe no work at all."
+        if quiet
+        else "- Work worth naming, in the committer's own shorthand (translate it, never quote it): \n"
+        f"{_bullet(commits.get('notable') or [])}"
+    )
     return f"""Write the weekly Chaos Redux community digest. It is a short community post, not a report.
 
 Facts (use only these, invent nothing, no pings/mentions):
 - Mod version: {signals.get('version') or 'unknown'}
 - Week covered: {signals.get('window_label') or signals.get('window_start') or 'the last complete week'}
-- Work completed in that week: {commits.get('count', 0)} changes
-- Where that work landed, biggest share first (counted in commits, not files): {change_area_facts_line(areas)}
+- Work completed in that week: {content_count} changes
+- Where that work landed, biggest share first (counted in commits, not files): {areas_line}
 - What the commit subjects were about, most common first: {themes_facts_line(signals.get('themes') or [])}
-- Work worth naming, in the committer's own shorthand (translate it, never quote it): 
-{_bullet(commits.get('notable') or [])}
+{naming_line}
 - GitHub issues: {issues_facts_line(issues)}
 - Playtest observations recorded this week: {playtest_facts_line(playtests)}
 - Community ideas/suggestions submitted this week: {community_facts_line(signals.get('community_captures') or [])}
