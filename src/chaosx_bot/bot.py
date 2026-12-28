@@ -918,7 +918,9 @@ def public_ask_rejection_reason(request: str, *, reference_context: str = "") ->
     text = request.casefold()
     prose = text
     block_terms = PUBLIC_ASK_BLOCK_TERMS
-    if len(text) > paste_guard.LOOKUP_MAX_CHARS:
+    # A long paste OR a short pasted log excerpt (a tool's error lines) is a diagnostic, not a request: words that
+    # are ordinary in logs ("credential", "password", "urllib") do not refuse the ask; injection phrasing still does.
+    if len(text) > paste_guard.LOOKUP_MAX_CHARS or paste_guard.looks_like_log_paste(text):
         prose = paste_guard.lookup_text(text)
         block_terms = PUBLIC_ASK_BLOCK_TERMS - LOG_COMMON_GUARD_TERMS
     if _contains_guard_term(text, block_terms):

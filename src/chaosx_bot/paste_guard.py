@@ -114,6 +114,18 @@ def lookup_text(text: str, limit: int = LOOKUP_MAX_CHARS) -> str:
     return f"{text[:head_len].rstrip()} … {text[len(text) - tail_len:].lstrip()}"
 
 
+# Even a short message can be a log excerpt (an app's error lines, a dated log line). The public-ask guard then
+# treats it like a long paste: words that are ordinary inside logs ("credential", "password", "urllib") never
+# refuse the ask (Hoops, 2026-12-28: a HOI4 Agentic Setup error paste was refused for the word "credential").
+_LOG_PASTE_SIGNALS = ("log/diagnostic wording", "timestamped log line")
+
+
+def looks_like_log_paste(text: str) -> bool:
+    """True when the text has a log/diagnostic shape (error wording, traceback or a timestamped line)."""
+    text = text or ""
+    return any(name in _LOG_PASTE_SIGNALS for name, pattern in _RELEVANCE_PATTERNS if pattern.search(text))
+
+
 def relevance_signals(text: str) -> list[str]:
     """Names of the relevance signals found; any one of them means the paste is relevant."""
     text = text or ""
