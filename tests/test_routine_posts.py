@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
 from datetime import datetime, timedelta, timezone
 
@@ -20,6 +21,8 @@ from chaosx_bot.routine_posts import (
     git_files_touched,
     git_head_sha,
     git_themes,
+    digest_revisions,
+    tool_releases_facts_line,
     is_interval_due,
     is_weekly_due,
     DIGEST_MAX_CHARS,
@@ -512,7 +515,7 @@ async def test_owner_link_renames_are_not_counted_as_mod_work(tmp_path):
     }
     prompt = build_digest_prompt(signals=signals)
     assert "Work completed in that week: 0 changes" in prompt
-    assert "No player-facing change landed this week" in prompt
+    assert "No player-facing mod change landed this week" in prompt
     # A real content change in the same week still counts.
     (tmp_path / "events" / "zombie.txt").write_text("outbreak\n", encoding="utf-8")
     _git(tmp_path, "add", "-A")
@@ -520,3 +523,78 @@ async def test_owner_link_renames_are_not_counted_as_mod_work(tmp_path):
     summary = await git_commit_summary(tmp_path, since_days=7)
     assert summary["changes"] == 1
     assert summary["notable"] == ["Add zombie outbreak event"]
+
+
+def test_tool_releases_facts_line_groups_per_tool():
+    line = tool_releases_facts_line([
+        {"key": "script-extender", "project": "HOI4 Script Extender", "tag": "v0.1.0"},
+        {"key": "blender-tools", "project": "HOI4 Blender Tools", "tag": "v0.1.0"},
+        {"key": "mod-setup", "project": "HOI4 Agentic Setup", "tag": "v1.0.0"},
+        {"key": "mod-setup", "project": "HOI4 Agentic Setup", "tag": "v1.0.1"},
+    ])
+    assert "HOI4 Script Extender (v0.1.0)" in line
+    assert "HOI4 Agentic Setup (v1.0.0, v1.0.1)" in line
+    assert tool_releases_facts_line([]) == "none published this week"
+
+
+def test_digest_prompt_and_fallback_include_tool_releases():
+    signals = _signals() | {
+        "tool_releases": [
+            {
+                "key": "script-extender",
+                "project": "HOI4 Script Extender",
+                "tag": "v0.1.0",
+                "published_at": "2026-12-25T11:49:50+00:00",
+            }
+        ]
+    }
+    prompt = build_digest_prompt(signals=signals)
+    assert "Tool releases published this week" in prompt
+    assert "HOI4 Script Extender (v0.1.0)" in prompt
+    assert "one of the bullets must cover them" in prompt
+    digest = digest_fallback(signals)
+    assert "🔧 Tool releases: HOI4 Script Extender (v0.1.0)" in digest
+
+
+@pytest.mark.asyncio
+async def test_github_tool_releases_returns_only_published_releases_in_window(monkeypatch):
+    from chaosx_bot import routine_posts as rp
+    from chaosx_bot.projects import Project
+
+    project = Project("script-extender", "HOI4 Script Extender", "hoopsmc/hoi4-script-extender", "tool", "log")
+    payload = [
+        {"tag_name": "v0.2.0", "name": "0.2.0", "html_url": "u2", "published_at": "2026-12-26T10:00:00Z", "draft": False},
+        {"tag_name": "v0.1.0", "name": "0.1.0", "html_url": "u1", "published_at": "2026-12-20T10:00:00Z", "draft": False},
+        {"tag_name": "v0.3.0", "name": "0.3.0", "html_url": "u3", "published_at": "2026-12-26T11:00:00Z", "draft": True},
+    ]
+
+    async def fake_run(cmd, *, cwd=None, timeout=90):
+        assert cmd == ["gh", "api", "repos/hoopsmc/hoi4-script-extender/releases?per_page=30"]
+        return 0, json.dumps(payload), ""
+
+    monkeypatch.setattr(rp, "_run", fake_run)
+    since = datetime(2026, 12, 21, tzinfo=timezone.utc)
+    until = datetime(2026, 12, 28, tzinfo=timezone.utc)
+    out = await rp.github_tool_releases(since=since, until=until, projects=[project])
+    assert [row["tag"] for row in out] == ["v0.2.0"]
+    assert out[0]["project"] == "HOI4 Script Extender"
+
+
+@pytest.mark.asyncio
+async def test_digest_revisions_include_branches_with_work_in_the_window(git_repo):
+    _git(git_repo, "checkout", "-q", "-b", "feature")
+    (git_repo / "events" / "feature.txt").write_text("feature\n", encoding="utf-8")
+    _git(git_repo, "add", "-A")
+    _git(git_repo, "commit", "-q", "-m", "Add feature event")
+    feature_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=git_repo, text=True).strip()
+    main_sha = subprocess.check_output(["git", "rev-parse", "main"], cwd=git_repo, text=True).strip()
+    _git(git_repo, "update-ref", "refs/remotes/origin/main", main_sha)
+    _git(git_repo, "update-ref", "refs/remotes/origin/feature", feature_sha)
+    now = datetime.now(timezone.utc)
+    revs = await digest_revisions(
+        git_repo, since=now - timedelta(days=1), until=now + timedelta(days=1), base="origin/main"
+    )
+    assert revs == ["origin/main", "origin/feature"]
+    summary = await git_commit_summary(git_repo, since_days=7, rev=revs)
+    assert "Add feature event" in summary["subjects"]
+    assert summary["count"] == 3  # 2 mainline commits + 1 branch commit, shared history once

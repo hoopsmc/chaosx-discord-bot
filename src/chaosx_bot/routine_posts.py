@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from .formatting import fix_duplicate_emoji
+from .projects import release_projects
 
 # --------------------------------------------------------------------------------------
 # Post types
@@ -349,13 +350,16 @@ def _git_window_args(
 
 
 async def refresh_repo(repo: Path, *, timeout: int = 120) -> bool:
-    """Fetch the tracked branch before reading history.
+    """Fetch the tracked branches before reading history.
 
     The host checkout is shallow and only updates when someone fetches it. Without this the digest read a
     checkout whose HEAD was twelve days old and reported "no changes landed this week" while hundreds of
-    commits had been pushed (Hoops, 2026-10-19).
+    commits had been pushed (Hoops, 2026-10-19). All branch heads are fetched too: work on a feature branch
+    (``cr-phase1-foundation``) is part of the week even before it reaches master (Hoops, 2026-12-28).
     """
-    code, _out, _err = await _run(["git", "fetch", "--quiet", "origin", "master"], cwd=repo, timeout=timeout)
+    code, _out, _err = await _run(
+        ["git", "fetch", "--quiet", "origin", "+refs/heads/*:refs/remotes/origin/*"], cwd=repo, timeout=timeout
+    )
     return code == 0
 
 
@@ -363,6 +367,37 @@ async def preferred_revision(repo: Path) -> str:
     """The freshest revision available: the fetched remote branch, else HEAD."""
     code, out, _err = await _run(["git", "rev-parse", "--verify", "origin/master"], cwd=repo)
     return "origin/master" if code == 0 and out.strip() else "HEAD"
+
+
+async def digest_revisions(
+    repo: Path, *, since: datetime, until: datetime, base: str = "origin/master"
+) -> list[str]:
+    """Revisions the digest reads: the mainline plus every remote branch with commits inside the window.
+
+    Hoops (2026-12-28): the week's real work (the 1.20.3 port, the 155-event catalog plan) sat on
+    ``cr-phase1-foundation`` while master only had owner-link renames, so the digest reported a quiet week.
+    """
+    revs = [base]
+    code, out, _ = await _run(["git", "for-each-ref", "--format=%(refname:short)", "refs/remotes/origin"], cwd=repo)
+    if code != 0:
+        return revs
+    for name in sorted(line.strip() for line in out.splitlines()):
+        if not name or name in revs or name == "origin" or name.endswith("/HEAD"):
+            continue
+        code, log, _ = await _run(
+            ["git", "log", name, *_git_window_args(since_days=0, since=since, until=until), "--oneline", "-1"],
+            cwd=repo,
+        )
+        if code == 0 and log.strip():
+            revs.append(name)
+    return revs
+
+
+def _rev_args(rev: str | Iterable[str]) -> list[str]:
+    """One revision or a union of revisions (git log with several revs dedupes shared history)."""
+    if isinstance(rev, str):
+        return [rev]
+    return [str(item) for item in rev if str(item)]
 
 
 async def revision_commit_date(repo: Path, rev: str = "HEAD") -> datetime | None:
@@ -381,11 +416,11 @@ async def git_commit_summary(
     since_days: int = DIGEST_WINDOW_DAYS,
     since: datetime | None = None,
     until: datetime | None = None,
-    rev: str = "HEAD",
+    rev: str | Iterable[str] = "HEAD",
 ) -> dict[str, Any]:
     """Commit activity in the live mod checkout (real history, not a cache)."""
     code, out, err = await _run(
-        ["git", "log", rev, *_git_window_args(since_days=since_days, since=since, until=until),
+        ["git", "log", *_rev_args(rev), *_git_window_args(since_days=since_days, since=since, until=until),
          "--pretty=%h|%ad|%an|%s", "--date=short"],
         cwd=repo,
     )
@@ -439,7 +474,7 @@ async def git_themes(
     limit: int = 6,
     since: datetime | None = None,
     until: datetime | None = None,
-    rev: str = "HEAD",
+    rev: str | Iterable[str] = "HEAD",
 ) -> list[dict[str, Any]]:
     """How many commits touch each theme.
 
@@ -447,7 +482,7 @@ async def git_themes(
     diffs, so the digest needs the subjects read as a whole, not a handful of samples.
     """
     code, out, _ = await _run(
-        ["git", "log", rev, *_git_window_args(since_days=since_days, since=since, until=until), "--pretty=%s"],
+        ["git", "log", *_rev_args(rev), *_git_window_args(since_days=since_days, since=since, until=until), "--pretty=%s"],
         cwd=repo,
     )
     if code != 0:
@@ -499,7 +534,7 @@ async def git_change_areas(
     limit: int = 8,
     since: datetime | None = None,
     until: datetime | None = None,
-    rev: str = "HEAD",
+    rev: str | Iterable[str] = "HEAD",
 ) -> list[dict[str, Any]]:
     """Where the week's changes actually landed, biggest first.
 
@@ -507,7 +542,7 @@ async def git_change_areas(
     internal audit commits naming one event), so the digest weights its story by changed files instead.
     """
     code, out, _ = await _run(
-        ["git", "log", rev, *_git_window_args(since_days=since_days, since=since, until=until), "--name-only",
+        ["git", "log", *_rev_args(rev), *_git_window_args(since_days=since_days, since=since, until=until), "--name-only",
          "--pretty=format:@@%h|%s"],
         cwd=repo,
     )
@@ -548,9 +583,9 @@ async def git_files_touched(
     prefix: str = "",
     since: datetime | None = None,
     until: datetime | None = None,
-    rev: str = "HEAD",
+    rev: str | Iterable[str] = "HEAD",
 ) -> int:
-    args = ["git", "log", rev, *_git_window_args(since_days=since_days, since=since, until=until), "--name-only",
+    args = ["git", "log", *_rev_args(rev), *_git_window_args(since_days=since_days, since=since, until=until), "--name-only",
             "--pretty=format:"]
     if prefix:
         args += ["--", prefix]
@@ -652,6 +687,66 @@ async def github_latest_release(repo_slug: str) -> dict[str, Any] | None:
         "published_at": str(release.get("published_at") or ""),
         "body": str(release.get("body") or "")[:1200],
     }
+
+
+def tool_releases_facts_line(releases: Iterable[dict[str, Any]]) -> str:
+    """Tool releases published in the window, grouped per tool (Hoops, 2026-12-28: the digest ignored them)."""
+    grouped: dict[str, list[str]] = {}
+    for row in releases or []:
+        name = str(row.get("project") or row.get("key") or "").strip()
+        tag = str(row.get("tag") or "").strip()
+        if not name:
+            continue
+        grouped.setdefault(name, [])
+        if tag and tag not in grouped[name]:
+            grouped[name].append(tag)
+    if not grouped:
+        return "none published this week"
+    return "; ".join(
+        f"{name} ({', '.join(tags[:8])})" if tags else name for name, tags in grouped.items()
+    )
+
+
+async def github_tool_releases(
+    *, since: datetime, until: datetime, projects: Iterable[Any] | None = None
+) -> list[dict[str, Any]]:
+    """Releases published inside the window for every tool that announces releases (real gh data only).
+
+    One call per tool repository through the authenticated gh CLI (same path as the issue lookup); a repo that
+    cannot be read is skipped rather than failing the whole list.
+    """
+    projects = list(projects) if projects is not None else list(release_projects())
+    found: list[dict[str, Any]] = []
+    for project in projects:
+        code, out, _ = await _run(
+            ["gh", "api", f"repos/{project.repo}/releases?per_page=30"], timeout=60
+        )
+        if code != 0:
+            continue
+        try:
+            items = json.loads(out or "[]")
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(items, list):
+            continue
+        for release in items:
+            if not isinstance(release, dict) or release.get("draft"):
+                continue
+            published = parse_iso(str(release.get("published_at") or ""))
+            if published is None or not (since <= published < until):
+                continue
+            found.append(
+                {
+                    "key": project.key,
+                    "project": project.name,
+                    "tag": str(release.get("tag_name") or ""),
+                    "name": str(release.get("name") or ""),
+                    "url": str(release.get("html_url") or ""),
+                    "published_at": published.isoformat(),
+                }
+            )
+    found.sort(key=lambda row: row["published_at"])
+    return found
 
 
 # --------------------------------------------------------------------------------------
@@ -879,8 +974,9 @@ def build_digest_prompt(*, signals: dict[str, Any], max_chars: int = DIGEST_MAX_
         else change_area_facts_line(areas)
     )
     naming_line = (
-        "- No player-facing change landed this week (every commit was internal bookkeeping or a link/owner "
-        "rename): say plainly that no mod changes landed this week and describe no work at all."
+        "- No player-facing mod change landed this week (every commit was internal bookkeeping or a link/owner "
+        "rename): say plainly that no mod changes landed this week, and mention only the tool releases listed "
+        "above if there are any."
         if quiet
         else "- Work worth naming, in the committer's own shorthand (translate it, never quote it): \n"
         f"{_bullet(commits.get('notable') or [])}"
@@ -893,6 +989,7 @@ Facts (use only these, invent nothing, no pings/mentions):
 - Work completed in that week: {content_count} changes
 - Where that work landed, biggest share first (counted in commits, not files): {areas_line}
 - What the commit subjects were about, most common first: {themes_facts_line(signals.get('themes') or [])}
+- Tool releases published this week (from the tools' own GitHub releases): {tool_releases_facts_line(signals.get('tool_releases') or [])}
 {naming_line}
 - GitHub issues: {issues_facts_line(issues)}
 - Playtest observations recorded this week: {playtest_facts_line(playtests)}
@@ -929,6 +1026,8 @@ Sections (exactly these, nothing else, in this order, each heading on its own li
    covering the areas that saw the most work. Group related work into one bullet instead of listing every
    change. Every bullet MUST start with "- " and then one fitting emoji (art 🎨, models 🧊, scripting ⚙️,
    sound 🔊, text ✍️, flags 🚩, balance ⚖️) — a Discord bullet list, never bare emoji lines.
+   If the facts list tool releases, one of the bullets must cover them (prefix 🔧, name the tools and their
+   versions) — a tool release is part of the week's work even when the mod itself saw little.
 3. Heading "### 💬 From the community" followed by one short line: playtests, reported issues, ideas
    written up, server activity.
    Always include the server's member count exactly as the facts give it (Discord's own figure). NEVER
@@ -964,15 +1063,23 @@ def digest_fallback(signals: dict[str, Any]) -> str:
     repo = str(signals.get("repo_url") or "").rstrip("/")
     window = signals.get("window_days", DIGEST_WINDOW_DAYS)
     area_names = [str(row.get("area")) for row in areas[:3] if row.get("area")]
+    content_count = int(commits.get("changes", commits.get("count", 0)) or 0)
     if area_names:
         work_line = f"- Work in the last {window} days went into {', '.join(area_names)}."
+    elif content_count:
+        work_line = f"- {content_count} changes landed in the last {window} days."
     else:
-        work_line = f"- {commits.get('count', 0)} changes landed in the last {window} days."
+        work_line = "- No mod changes landed this week."
+    releases = signals.get("tool_releases") or []
+    release_lines = (
+        [f"- 🔧 Tool releases: {tool_releases_facts_line(releases)}"] if releases else []
+    )
     lines = [
         f"🌟 **Weekly Chaos Redux digest** — {signals.get('version') or 'in development'} 🌟",
         "",
         "**🛠️ This week in the mod**",
         work_line,
+        *release_lines,
         "- 📜 Details are in the repo history if you want the technical view.",
         "",
         "**💬 From the community**",

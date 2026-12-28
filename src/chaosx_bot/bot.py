@@ -349,6 +349,7 @@ from .routine_posts import (
     build_release_prompt,
     descriptor_version,
     digest_fallback,
+    digest_revisions,
     git_change_areas,
     git_themes,
     git_commit_summary,
@@ -357,6 +358,7 @@ from .routine_posts import (
     git_head_sha,
     github_issue_activity,
     github_latest_release,
+    github_tool_releases,
     iso_week_key,
     last_complete_week,
     parse_iso,
@@ -6537,17 +6539,22 @@ class ChaosXBot(discord.Client):
         # while 496 commits had been pushed (Hoops: "the weekly reports are just plain wrong").
         await refresh_repo(repo)
         rev = await preferred_revision(repo)
-        commits, event_files, version, head, issues, change_areas, themes = await asyncio.gather(
-            git_commit_summary(repo, since=window_start, until=window_end, rev=rev),
-            git_files_touched(repo, prefix="events", since=window_start, until=window_end, rev=rev),
+        # Read the mainline AND every remote branch with commits this week: the real work often sits on a
+        # feature branch (cr-phase1-foundation) while master only has part of it (Hoops, 2026-12-28).
+        revs = await digest_revisions(repo, since=window_start, until=window_end, base=rev)
+        commits, event_files, version, head, issues, change_areas, themes, tool_releases = await asyncio.gather(
+            git_commit_summary(repo, since=window_start, until=window_end, rev=revs),
+            git_files_touched(repo, prefix="events", since=window_start, until=window_end, rev=revs),
             descriptor_version(repo),
             git_head_sha(repo, rev=rev),
             github_issue_activity(self.settings.github_repo, since=window_start, until=window_end),
             # Weight the digest by where changes landed: commit subjects alone skew towards whichever
             # single topic was documented most, which made the digest claim one event was the whole week.
-            git_change_areas(repo, since=window_start, until=window_end, rev=rev),
+            git_change_areas(repo, since=window_start, until=window_end, rev=revs),
             # What the week was about, by subject: areas alone cannot tell systems work from a bulk art export.
-            git_themes(repo, since=window_start, until=window_end, rev=rev),
+            git_themes(repo, since=window_start, until=window_end, rev=revs),
+            # Tool releases count as the week's work too (Hoops, 2026-12-28): they used to be invisible here.
+            github_tool_releases(since=window_start, until=window_end),
         )
         stats = await self.store.routine_stats(since_iso=since_iso)
         # The thank-you names: top chaos earners in the covered week, minus leaderboard opt-outs (and bots).
@@ -6592,6 +6599,8 @@ class ChaosXBot(discord.Client):
             "issues": issues,
             "change_areas": change_areas,
             "themes": themes,
+            "tool_releases": tool_releases,
+            "revisions": revs,
             "playtests": playtests,
             "community_captures": community_captures,
             "repo_url": f"https://github.com/{self.settings.github_repo}",
