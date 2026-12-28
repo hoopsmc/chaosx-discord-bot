@@ -1289,19 +1289,48 @@ class RoutinePostResult:
     facts: dict[str, Any] = field(default_factory=dict)
 
 
-def build_tool_release_prompt(*, project_name: str, release: dict[str, Any], max_chars: int = 900) -> str:
+RELEASE_NOTES_MAX_CHARS = 4000
+
+
+def release_change_notes(body: str) -> str:
+    """The user-facing change list of a release body: its "## Changes" section when present, else the whole body.
+
+    Release bodies open with per-platform download links and closing boilerplate; cutting the raw body at a fixed
+    length kept the download list plus the first bullet or two, so announcements missed the rest of the changes
+    (HOI4 Agentic Setup 1.0.6, 2026-12-28).
+    """
+    text = (body or "").replace("\r\n", "\n").strip()
+    if not text:
+        return ""
+    match = re.search(r"(?im)^(#{1,3})\s*changes\s*$", text)
+    if match:
+        level = len(match.group(1))
+        rest = text[match.end():]
+        # A subsection ("### Web edition") is part of the changes; a heading at the same or higher level ends them.
+        nxt = re.search(r"(?m)^#{1,%d}\s+\S" % level, rest)
+        if nxt:
+            rest = rest[: nxt.start()]
+        if rest.strip():
+            return rest.strip()
+    return text
+
+
+def build_tool_release_prompt(*, project_name: str, release: dict[str, Any], max_chars: int = 1200) -> str:
+    notes = release_change_notes(release.get("body") or "")[:RELEASE_NOTES_MAX_CHARS]
     return f"""Write a short release announcement for the Chaos Redux Discord #updates channel.
 
 Facts (use only these, invent nothing, no pings/mentions):
 - Tool: {project_name}
 - Release: {release.get('name') or release.get('tag')} (tag {release.get('tag')})
 - Link: {release.get('url')}
-- Release notes:
-{(release.get('body') or '(none)')[:1200]}
+- Changes in this release (from the release notes):
+{notes or '(none)'}
 
 Write:
 1. A title line: "**{project_name} {release.get('tag')}**".
-2. Two to four bullets of what changed for users, from the release notes only (no file paths, no internal refactors).
+2. Three to five bullets covering the changes for users: every change a user would notice should be represented;
+   group closely related points into one bullet. Use only the changes listed above (no file paths, no internal
+   refactors, no platform/installer lines).
 3. One closing line: update through HOI4 Agentic Setup (or the tool's usual update path), the link, and that questions go
    to the help center.
 
@@ -1309,8 +1338,13 @@ Keep it under {max_chars} characters, plain Discord markdown, no pings, no promi
 
 
 def tool_release_fallback(*, project_name: str, release: dict[str, Any]) -> str:
-    notes = [line.strip("-* ").strip() for line in (release.get("body") or "").splitlines() if line.strip().startswith(("-", "*"))]
+    notes = [
+        line.strip("-* ").strip()
+        for line in release_change_notes(release.get("body") or "").splitlines()
+        if line.strip().startswith(("-", "*"))
+    ]
     lines = [f"**{project_name} {release.get('tag')}**", ""]
-    lines += [f"- {n}" for n in notes[:4] if n]
+    # One long bullet must not push the rest past the post limit.
+    lines += [f"- {n[:240]}" for n in notes[:6] if n]
     lines += ["", f"Release notes: <{release.get('url')}> · questions go to the help center."]
     return sanitize_post("\n".join(lines))

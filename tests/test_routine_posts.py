@@ -14,6 +14,9 @@ from chaosx_bot.routine_posts import (
     ROUTINE_POSTS,
     build_digest_prompt,
     build_release_prompt,
+    build_tool_release_prompt,
+    release_change_notes,
+    tool_release_fallback,
     descriptor_version,
     digest_fallback,
     git_commit_summary,
@@ -672,3 +675,31 @@ def test_zin_coordination_commits_are_muted():
     assert _muted_subject("Join zin/tutorial-20261227 at 065c06d80 for round 1")
     assert _muted_subject("Save point: realm pages of the nine great realms, not built yet")
     assert not _muted_subject("Playable build of 27 December: opening film, realm page")
+
+
+def test_tool_release_notes_use_the_changes_section_not_the_download_header():
+    body = (
+        "# Tool 1.0.6\n\nDownload the installer for your computer:\n\n"
+        "- Windows: [setup.exe](https://example.test/setup.exe)\n\n"
+        "## Changes\n\n"
+        "- " + "A long first change. " * 55 + "\n"
+        "- Select **Blog** beside Help to read the latest articles.\n"
+        "- Typing a mod name keeps one draft.\n\n"
+        "### Web edition\n\n"
+        "- The browser edition opens on Home.\n\n"
+        "## Notes\n\n- Unrelated closing note.\n"
+    )
+    notes = release_change_notes(body)
+    assert "Windows:" not in notes
+    assert "Select **Blog** beside Help" in notes
+    assert "The browser edition opens on Home." in notes
+    assert "Unrelated closing note" not in notes
+    prompt = build_tool_release_prompt(project_name="Tool", release={"tag": "v1.0.6", "body": body})
+    # The later bullets sit beyond 1,200 chars of the raw body and must still reach the model.
+    assert "Typing a mod name keeps one draft." in prompt
+    assert "setup.exe" not in prompt
+    text = tool_release_fallback(
+        project_name="Tool", release={"tag": "v1.0.6", "body": body, "url": "https://example.test/r"}
+    )
+    assert "setup.exe" not in text
+    assert "Select **Blog** beside Help" in text
