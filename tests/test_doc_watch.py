@@ -12,6 +12,12 @@ def test_guide_only_for_3d_questions():
     assert topic_guides.guide_for("my blender install fails") != ""
     assert topic_guides.guide_for("what does event 7 do") == ""
     guide = topic_guides.three_d_guide()
+    assert topic_guides.guide_for("can I edit a PDX mesh?") == guide
+    assert topic_guides.guide_for("how do I open an .anim file?") == guide
+    assert "Blender Lab MCP 1.0.3 is optional" in guide
+    for text in (guide, doc_watch.post_body()):
+        assert "HOI4 Blender Tools 0.1.0" in text and "Blender 5.3.1" in text
+        assert "Apple silicon Macs or Linux" in text and "Tripo Studio MCP" in text
     assert "doctor.py" in guide and "not recommended" in guide and "Never promise perfect results" in guide
 
 
