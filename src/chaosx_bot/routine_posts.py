@@ -1289,30 +1289,43 @@ class RoutinePostResult:
     facts: dict[str, Any] = field(default_factory=dict)
 
 
-RELEASE_NOTES_MAX_CHARS = 4000
+RELEASE_NOTES_MAX_CHARS = 9000
+
+
+RELEASE_FOOTER_MARKERS = (
+    "setup installs hoi4-imagegen",
+    "live testing is optional",
+    "see the [readme]",
+    "the windows installer uses the community certificate",
+    "community macos packages",
+    "these free builds are not signed",
+    "the source is public under",
+    "**full changelog**",
+)
 
 
 def release_change_notes(body: str) -> str:
-    """The user-facing change list of a release body: its "## Changes" section when present, else the whole body.
+    """The change list of a release body: skips the title and download list, and the closing boilerplate.
 
-    Release bodies open with per-platform download links and closing boilerplate; cutting the raw body at a fixed
-    length kept the download list plus the first bullet or two, so announcements missed the rest of the changes
-    (HOI4 Agentic Setup 1.0.6, 2026-12-28).
+    Release bodies open with per-platform download links and end with standard notes; cutting the raw body at a
+    fixed length kept the download list plus the first bullet or two, so announcements missed the rest of the
+    changes (HOI4 Agentic Setup 1.0.6, 2026-12-28). Some releases split their notes over several sections ("The new
+    part", "What is better", "Changes"), so everything from the first section heading up to the closing boilerplate
+    is kept.
     """
     text = (body or "").replace("\r\n", "\n").strip()
     if not text:
         return ""
-    match = re.search(r"(?im)^(#{1,3})\s*changes\s*$", text)
-    if match:
-        level = len(match.group(1))
-        rest = text[match.end():]
-        # A subsection ("### Web edition") is part of the changes; a heading at the same or higher level ends them.
-        nxt = re.search(r"(?m)^#{1,%d}\s+\S" % level, rest)
-        if nxt:
-            rest = rest[: nxt.start()]
-        if rest.strip():
-            return rest.strip()
-    return text
+    heading = re.search(r"(?m)^##\s+\S", text)
+    if heading:
+        text = text[heading.start():].strip()
+    kept: list[str] = []
+    for line in text.split("\n"):
+        low = line.strip().lower()
+        if any(low.startswith(marker) for marker in RELEASE_FOOTER_MARKERS):
+            break
+        kept.append(line)
+    return "\n".join(kept).strip()
 
 
 def build_tool_release_prompt(*, project_name: str, release: dict[str, Any], max_chars: int = 1200) -> str:

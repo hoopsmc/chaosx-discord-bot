@@ -687,13 +687,15 @@ def test_tool_release_notes_use_the_changes_section_not_the_download_header():
         "- Typing a mod name keeps one draft.\n\n"
         "### Web edition\n\n"
         "- The browser edition opens on Home.\n\n"
-        "## Notes\n\n- Unrelated closing note.\n"
+        "## The new part\n\n- A section that comes after the first one stays.\n\n"
+        "See the [README](https://example.test/readme) for setup steps.\n"
     )
     notes = release_change_notes(body)
     assert "Windows:" not in notes
     assert "Select **Blog** beside Help" in notes
     assert "The browser edition opens on Home." in notes
-    assert "Unrelated closing note" not in notes
+    assert "A section that comes after the first one stays." in notes
+    assert "See the [README]" not in notes
     prompt = build_tool_release_prompt(project_name="Tool", release={"tag": "v1.0.6", "body": body})
     # The later bullets sit beyond 1,200 chars of the raw body and must still reach the model.
     assert "Typing a mod name keeps one draft." in prompt
