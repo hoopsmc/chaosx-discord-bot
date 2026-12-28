@@ -555,10 +555,13 @@ async def git_change_areas(
     Commit subjects skew towards whatever the committer documented most (this project's log is full of
     internal audit commits naming one event), so the digest weights its story by changed files instead.
     """
+    # --no-renames: rename detection diffs blob contents, which makes a blob:none partial clone (the ZIN backup
+    # clone) lazily fetch hundreds of MB and take minutes; the area map only needs the paths.
     code, out, _ = await _run(
         ["git", "log", *_rev_args(rev), *_git_window_args(since_days=since_days, since=since, until=until), "--name-only",
-         "--pretty=format:@@%h|%s"],
+         "--no-renames", "--pretty=format:@@%h|%s"],
         cwd=repo,
+        timeout=300,
     )
     if code != 0:
         return []
@@ -600,7 +603,7 @@ async def git_files_touched(
     rev: str | Iterable[str] = "HEAD",
 ) -> int:
     args = ["git", "log", *_rev_args(rev), *_git_window_args(since_days=since_days, since=since, until=until), "--name-only",
-            "--pretty=format:"]
+            "--no-renames", "--pretty=format:"]
     if prefix:
         args += ["--", prefix]
     code, out, _ = await _run(args, cwd=repo)
