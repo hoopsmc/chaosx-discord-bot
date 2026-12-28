@@ -6556,6 +6556,27 @@ class ChaosXBot(discord.Client):
             # Tool releases count as the week's work too (Hoops, 2026-12-28): they used to be invisible here.
             github_tool_releases(since=window_start, until=window_end),
         )
+        # ZIN (the second mod) is read from its backup clone: the live-folder work lands in zin-backup branches
+        # (Hoops, 2026-12-28: "also zin mod is important"). No checkout configured -> no ZIN section.
+        zin_signals: dict[str, Any] = {}
+        zin_repo = getattr(self.settings, "zin_backup_repo", None)
+        if zin_repo:
+            zin_path = Path(zin_repo)
+            if zin_path.exists():
+                await refresh_repo(zin_path)
+                zin_base = await preferred_revision(zin_path)
+                zin_revs = await digest_revisions(zin_path, since=window_start, until=window_end, base=zin_base)
+                zin_commits, zin_areas, zin_themes = await asyncio.gather(
+                    git_commit_summary(zin_path, since=window_start, until=window_end, rev=zin_revs),
+                    git_change_areas(zin_path, since=window_start, until=window_end, rev=zin_revs),
+                    git_themes(zin_path, since=window_start, until=window_end, rev=zin_revs),
+                )
+                zin_signals = {
+                    "commits": zin_commits,
+                    "change_areas": zin_areas,
+                    "themes": zin_themes,
+                    "revisions": zin_revs,
+                }
         stats = await self.store.routine_stats(since_iso=since_iso)
         # The thank-you names: top chaos earners in the covered week, minus leaderboard opt-outs (and bots).
         opted_out = await self.store.opted_out_members("leaderboard_optout")
@@ -6601,6 +6622,7 @@ class ChaosXBot(discord.Client):
             "themes": themes,
             "tool_releases": tool_releases,
             "revisions": revs,
+            "zin": zin_signals,
             "playtests": playtests,
             "community_captures": community_captures,
             "repo_url": f"https://github.com/{self.settings.github_repo}",

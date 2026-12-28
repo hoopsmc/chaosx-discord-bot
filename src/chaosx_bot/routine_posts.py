@@ -360,7 +360,21 @@ async def refresh_repo(repo: Path, *, timeout: int = 120) -> bool:
     code, _out, _err = await _run(
         ["git", "fetch", "--quiet", "origin", "+refs/heads/*:refs/remotes/origin/*"], cwd=repo, timeout=timeout
     )
-    return code == 0
+    ok = code == 0
+    # A second remote (e.g. "backup": chaos-redux-backup) carries the live-folder branches that never reach the
+    # public repo; fetch its heads too and let the digest read them (Hoops, 2026-12-28).
+    code, remotes, _ = await _run(["git", "remote"], cwd=repo)
+    if code == 0:
+        for remote in str(remotes or "").split():
+            if not remote or remote == "origin":
+                continue
+            code, _out, _err = await _run(
+                ["git", "fetch", "--quiet", remote, f"+refs/heads/*:refs/remotes/{remote}/*"],
+                cwd=repo,
+                timeout=timeout,
+            )
+            ok = ok or code == 0
+    return ok
 
 
 async def preferred_revision(repo: Path) -> str:
@@ -378,11 +392,11 @@ async def digest_revisions(
     ``cr-phase1-foundation`` while master only had owner-link renames, so the digest reported a quiet week.
     """
     revs = [base]
-    code, out, _ = await _run(["git", "for-each-ref", "--format=%(refname:short)", "refs/remotes/origin"], cwd=repo)
+    code, out, _ = await _run(["git", "for-each-ref", "--format=%(refname:short)", "refs/remotes"], cwd=repo)
     if code != 0:
         return revs
     for name in sorted(line.strip() for line in out.splitlines()):
-        if not name or name in revs or name == "origin" or name.endswith("/HEAD"):
+        if not name or name in revs or "/" not in name or name.endswith("/HEAD"):
             continue
         code, log, _ = await _run(
             ["git", "log", name, *_git_window_args(since_days=0, since=since, until=until), "--oneline", "-1"],
@@ -997,6 +1011,28 @@ def build_digest_prompt(*, signals: dict[str, Any], max_chars: int = DIGEST_MAX_
         else "- Work worth naming, in the committer's own shorthand (translate it, never quote it): \n"
         f"{_bullet(commits.get('notable') or [])}"
     )
+    zin = signals.get("zin") or {}
+    zin_commits = zin.get("commits") or {}
+    zin_changes = int(zin_commits.get("changes", zin_commits.get("count", 0)) or 0)
+    zin_section = ""
+    zin_facts = ""
+    if zin:
+        zin_section = (
+            'Heading "### 🗺️ ZIN" followed by at most 2 bullets, one line each, on this week\'s ZIN work — same '
+            'style: "- " + one emoji per bullet, say what a ZIN player notices, translate the committer shorthand, '
+            "never quote it; no file names, counts or internal shorthand. Always write the mod as ZIN in "
+            'capitals, never "Zin" or "zin".'
+            if zin_changes > 0
+            else 'Heading "### 🗺️ ZIN" followed by one line saying no ZIN changes landed this week; always write '
+            'the mod as ZIN in capitals.'
+        )
+        zin_facts = (
+            f"- ZIN (the second mod; always write ZIN in capitals): {zin_changes} changes; where they landed: "
+            f"{change_area_facts_line(zin.get('change_areas') or [])}; subjects about: "
+            f"{themes_facts_line(zin.get('themes') or [])}\n"
+            "- ZIN work worth naming, in the committer's shorthand (translate it, never quote it): \n"
+            f"{_bullet(zin_commits.get('notable') or [], limit=8)}\n"
+        )
     has_community = _has_significant_community(signals)
     mod_section = (
         'Heading "### 🛠️ This week in the mod" followed by at most 3 bullets, one line each (roughly 20 words),\n'
@@ -1026,8 +1062,12 @@ def build_digest_prompt(*, signals: dict[str, Any], max_chars: int = DIGEST_MAX_
         "   a mistake. Never\n"
         '   promise future features, say something is "coming", or give dates/release timelines.'
     )
+    blocks = [mod_section]
+    if zin_section:
+        blocks.append(zin_section)
+    blocks += [community_section, next_section]
     sections_block = "\n".join(
-        f"{index}. {block}" for index, block in enumerate((mod_section, community_section, next_section), start=2)
+        f"{index}. {block}" for index, block in enumerate(blocks, start=2)
     )
     return f"""Write the weekly Chaos Redux community digest. It is a short community post, not a report.
 
@@ -1039,7 +1079,7 @@ Facts (use only these, invent nothing, no pings/mentions):
 - What the commit subjects were about, most common first: {themes_facts_line(signals.get('themes') or [])}
 - Tool releases published this week (from the tools' own GitHub releases): {tool_releases_facts_line(signals.get('tool_releases') or [])}
 {naming_line}
-- GitHub issues: {issues_facts_line(issues)}
+{zin_facts}- GitHub issues: {issues_facts_line(issues)}
 - Playtest observations recorded this week: {playtest_facts_line(playtests)}
 - Community ideas/suggestions submitted this week: {community_facts_line(signals.get('community_captures') or [])}
 - Server activity: {server_facts_line(server, include_online=False)}
@@ -1105,6 +1145,19 @@ def digest_fallback(signals: dict[str, Any]) -> str:
     release_lines = (
         [f"- 🔧 Tool releases: {tool_releases_facts_line(releases)}"] if releases else []
     )
+    zin = signals.get("zin") or {}
+    zin_commits = zin.get("commits") or {}
+    zin_changes = int(zin_commits.get("changes", zin_commits.get("count", 0)) or 0)
+    zin_lines: list[str] = []
+    if zin:
+        zin_areas = [str(row.get("area")) for row in (zin.get("change_areas") or [])[:3] if row.get("area")]
+        if zin_changes and zin_areas:
+            zin_line = f"- ZIN work went into {', '.join(zin_areas)}."
+        elif zin_changes:
+            zin_line = f"- {zin_changes} ZIN changes landed this week."
+        else:
+            zin_line = "- No ZIN changes landed this week."
+        zin_lines = ["**🗺️ ZIN**", zin_line, ""]
     # No playtests, no ideas written up and no issue movement: no community section this week (Hoops, 2026-12-28).
     community_lines = (
         [
@@ -1126,6 +1179,7 @@ def digest_fallback(signals: dict[str, Any]) -> str:
         *release_lines,
         "- 📜 Details are in the repo history if you want the technical view.",
         "",
+        *zin_lines,
         *community_lines,
         "**🔎 What's next**",
         "- Testing focus stays open until the current area is confirmed; the digest updates weekly.",

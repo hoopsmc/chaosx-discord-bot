@@ -183,6 +183,7 @@ class Settings(BaseSettings):
                 "access_reaction_modder_role_id",
                 "auto_scan_notify_channel_id",
                 "focus_tree_repo",
+                "zin_backup_repo",
                 "focus_mcp_state_dir",
             ):
                 if data.get(key) == "":
@@ -191,6 +192,10 @@ class Settings(BaseSettings):
 
     chaos_redux_repo: Path = Field(default=Path("/home/klim/projects/chaos_redux"))
     focus_tree_repo: Path | None = Field(default=None, description="Optional live mod checkout used to discover focus trees; defaults to chaos_redux_repo")
+    zin_backup_repo: Path | None = Field(
+        default=None,
+        description="Optional ZIN backup checkout (a zin-backup clone) whose branches the weekly digest reads for the ZIN mod",
+    )
     focus_tree_graphs_enabled: bool = Field(default=True, description="Render public focus-tree graphs through HOI4 Agent Tools MCP")
     focus_mcp_command: str = Field(default="npx", description="Executable used to launch the HOI4 Agent Tools MCP server")
     focus_mcp_args: str = Field(default="-y hoi4-agent-tools@4.22.3", description="Shell-style arguments for the HOI4 Agent Tools MCP command")

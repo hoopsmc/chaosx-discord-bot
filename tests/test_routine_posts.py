@@ -623,3 +623,39 @@ def test_digest_leaves_out_community_section_when_nothing_significant():
         signals = quiet | {key: value}
         assert "From the community" in build_digest_prompt(signals=signals), key
         assert "From the community" in digest_fallback(signals), key
+
+
+def test_digest_has_a_zin_section_when_zin_data_is_present():
+    # Hoops 2026-12-28: ZIN (always capitals) is important — the digest gets its own ZIN section.
+    zin = {
+        "commits": {"count": 900, "changes": 800, "notable": ["Playable build of 27 December: opening film, realm page"]},
+        "change_areas": [{"area": "event content", "commits": 40, "band": "saw solid work"}],
+        "themes": [{"theme": "event content", "commits": 80}],
+    }
+    signals = _signals() | {"zin": zin}
+    prompt = build_digest_prompt(signals=signals)
+    assert "### 🗺️ ZIN" in prompt
+    assert "Playable build of 27 December" in prompt
+    assert 'never "Zin" or "zin"' in prompt
+    digest = digest_fallback(signals)
+    assert "**🗺️ ZIN**" in digest
+    assert "ZIN work went into event content." in digest
+    # No ZIN data means no ZIN section at all.
+    assert "ZIN" not in build_digest_prompt(signals=_signals())
+    assert "ZIN" not in digest_fallback(_signals())
+    # A quiet ZIN week still gets the section, with one plain line.
+    quiet_zin = _signals() | {"zin": {"commits": {"count": 0, "changes": 0, "notable": []}}}
+    assert "no ZIN changes landed this week" in build_digest_prompt(signals=quiet_zin)
+    assert "- No ZIN changes landed this week." in digest_fallback(quiet_zin)
+
+
+@pytest.mark.asyncio
+async def test_digest_revisions_include_backup_remote_branches(git_repo):
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=git_repo, text=True).strip()
+    _git(git_repo, "update-ref", "refs/remotes/origin/master", head)
+    _git(git_repo, "update-ref", "refs/remotes/backup/live-work", head)
+    now = datetime.now(timezone.utc)
+    revs = await digest_revisions(
+        git_repo, since=now - timedelta(days=1), until=now + timedelta(days=1), base="origin/master"
+    )
+    assert revs == ["origin/master", "backup/live-work"]
