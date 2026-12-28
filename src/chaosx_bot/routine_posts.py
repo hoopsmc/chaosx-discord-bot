@@ -957,6 +957,22 @@ def with_window_note(text: str, *, window_start: datetime, window_end: datetime)
     return "\n".join(lines)
 
 
+def _has_significant_community(signals: dict[str, Any]) -> bool:
+    """Community news worth a section: playtests, written-up ideas/suggestions or issue movement.
+
+    A week of only question counts and a member count is not news (Hoops, 2026-12-28: "quiet on the playtests,
+    etc like you don't have to mention it then, if there were no significant community contributions, then just
+    leave that header out").
+    """
+    issues = signals.get("issues") or {}
+    return bool(
+        signals.get("playtests")
+        or signals.get("community_captures")
+        or issues.get("opened")
+        or issues.get("closed")
+    )
+
+
 def build_digest_prompt(*, signals: dict[str, Any], max_chars: int = DIGEST_MAX_CHARS) -> str:
     commits = signals.get("commits") or {}
     issues = signals.get("issues") or {}
@@ -980,6 +996,38 @@ def build_digest_prompt(*, signals: dict[str, Any], max_chars: int = DIGEST_MAX_
         if quiet
         else "- Work worth naming, in the committer's own shorthand (translate it, never quote it): \n"
         f"{_bullet(commits.get('notable') or [])}"
+    )
+    has_community = _has_significant_community(signals)
+    mod_section = (
+        'Heading "### 🛠️ This week in the mod" followed by at most 3 bullets, one line each (roughly 20 words),\n'
+        "   covering the areas that saw the most work. Group related work into one bullet instead of listing every\n"
+        '   change. Every bullet MUST start with "- " and then one fitting emoji (art 🎨, models 🧊, scripting ⚙️,\n'
+        "   sound 🔊, text ✍️, flags 🚩, balance ⚖️) — a Discord bullet list, never bare emoji lines.\n"
+        "   If the facts list tool releases, one of the bullets must cover them (prefix 🔧, name the tools and their\n"
+        "   versions) — a tool release is part of the week's work even when the mod itself saw little."
+    )
+    community_section = (
+        'Heading "### 💬 From the community" followed by one short line: playtests, reported issues, ideas\n'
+        "   written up, server activity.\n"
+        "   Always include the server's member count exactly as the facts give it (Discord's own figure). NEVER\n"
+        "   mention how many members are online right now - that number is stale within minutes of posting, so the\n"
+        "   public digest never carries it. Mention only what actually happened: when playtests or ideas are empty,\n"
+        '   leave them out instead of opening with "quiet on ...". Never print zeros.'
+        if has_community
+        else 'OMIT the "From the community" section entirely this week: the facts show no playtests, no ideas\n'
+        '   written up and no issue movement, so there is no community section — no heading and no "quiet on ..."\n'
+        "   line; go straight from the mod bullets to \"What's next\"."
+    )
+    next_section = (
+        "Heading \"### 🔎 What's next\" followed by one short line naming the testing focus from the facts.\n"
+        "   Never mention plans, notes, audits, checklists, validation or internal documents: say what players can\n"
+        "   look at next, or what is being finished from this week's work. Do NOT\n"
+        "   start that line with 🔎 (or any emoji) — the heading already carries it, and a repeated emoji looks like\n"
+        "   a mistake. Never\n"
+        '   promise future features, say something is "coming", or give dates/release timelines.'
+    )
+    sections_block = "\n".join(
+        f"{index}. {block}" for index, block in enumerate((mod_section, community_section, next_section), start=2)
     )
     return f"""Write the weekly Chaos Redux community digest. It is a short community post, not a report.
 
@@ -1022,24 +1070,7 @@ Hard rules:
 
 Sections (exactly these, nothing else, in this order, each heading on its own line):
 1. Title line: "🌟 **Weekly Chaos Redux digest — <version>** 🌟"
-2. Heading "### 🛠️ This week in the mod" followed by at most 3 bullets, one line each (roughly 20 words),
-   covering the areas that saw the most work. Group related work into one bullet instead of listing every
-   change. Every bullet MUST start with "- " and then one fitting emoji (art 🎨, models 🧊, scripting ⚙️,
-   sound 🔊, text ✍️, flags 🚩, balance ⚖️) — a Discord bullet list, never bare emoji lines.
-   If the facts list tool releases, one of the bullets must cover them (prefix 🔧, name the tools and their
-   versions) — a tool release is part of the week's work even when the mod itself saw little.
-3. Heading "### 💬 From the community" followed by one short line: playtests, reported issues, ideas
-   written up, server activity.
-   Always include the server's member count exactly as the facts give it (Discord's own figure). NEVER
-   mention how many members are online right now - that number is stale within minutes of posting, so the
-   public digest never carries it. If the week was otherwise quiet, say so in a few words instead of
-   printing zeros.
-4. Heading "### 🔎 What's next" followed by one short line naming the testing focus from the facts.
-   Never mention plans, notes, audits, checklists, validation or internal documents: say what players can
-   look at next, or what is being finished from this week's work. Do NOT
-   start that line with 🔎 (or any emoji) — the heading already carries it, and a repeated emoji looks like
-   a mistake. Never
-   promise future features, say something is "coming", or give dates/release timelines.
+{sections_block}
 
 Emoji are for orientation only: one per heading as above, at most one per bullet, never a wall of them.
 NEVER repeat a heading's emoji at the start of a line directly under it (no "### 🔎 What's next" followed by
@@ -1074,6 +1105,19 @@ def digest_fallback(signals: dict[str, Any]) -> str:
     release_lines = (
         [f"- 🔧 Tool releases: {tool_releases_facts_line(releases)}"] if releases else []
     )
+    # No playtests, no ideas written up and no issue movement: no community section this week (Hoops, 2026-12-28).
+    community_lines = (
+        [
+            "**💬 From the community**",
+            (
+                f"- {playtest_facts_line(playtests)}; {community_facts_line(signals.get('community_captures') or [])}; "
+                f"{issues_facts_line(issues)}; {server_facts_line(server, include_online=False)}"
+            ),
+            "",
+        ]
+        if _has_significant_community(signals)
+        else []
+    )
     lines = [
         f"🌟 **Weekly Chaos Redux digest** — {signals.get('version') or 'in development'} 🌟",
         "",
@@ -1082,12 +1126,7 @@ def digest_fallback(signals: dict[str, Any]) -> str:
         *release_lines,
         "- 📜 Details are in the repo history if you want the technical view.",
         "",
-        "**💬 From the community**",
-        (
-            f"- {playtest_facts_line(playtests)}; {community_facts_line(signals.get('community_captures') or [])}; "
-            f"{issues_facts_line(issues)}; {server_facts_line(server, include_online=False)}"
-        ),
-        "",
+        *community_lines,
         "**🔎 What's next**",
         "- Testing focus stays open until the current area is confirmed; the digest updates weekly.",
     ]

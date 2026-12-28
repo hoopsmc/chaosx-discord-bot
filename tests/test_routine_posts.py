@@ -598,3 +598,28 @@ async def test_digest_revisions_include_branches_with_work_in_the_window(git_rep
     summary = await git_commit_summary(git_repo, since_days=7, rev=revs)
     assert "Add feature event" in summary["subjects"]
     assert summary["count"] == 3  # 2 mainline commits + 1 branch commit, shared history once
+
+
+def test_digest_leaves_out_community_section_when_nothing_significant():
+    # Hoops 2026-12-28: "quiet on the playtests ... just leave that header out".
+    quiet = _signals() | {
+        "playtests": [],
+        "community_captures": [],
+        "issues": {"available": True, "opened": [], "closed": [], "open_total": 1},
+    }
+    prompt = build_digest_prompt(signals=quiet)
+    assert 'OMIT the "From the community" section entirely this week' in prompt
+    assert "### 💬 From the community\" followed by" not in prompt
+    digest = digest_fallback(quiet)
+    assert "From the community" not in digest
+    assert "What's next" in digest
+    # Any real community item keeps the section.
+    for key, value in (
+        ("playtests", [{"target": "event006", "observation": "convoy payments looked correct"}]),
+        ("community_captures", [{"command": "vault suggestion", "summary": "/v/s/x.md"}]),
+        ("issues", {"available": True, "opened": ["#7 mip levels"], "closed": [], "open_total": 1}),
+        ("issues", {"available": True, "opened": [], "closed": ["#2 test"], "open_total": 1}),
+    ):
+        signals = quiet | {key: value}
+        assert "From the community" in build_digest_prompt(signals=signals), key
+        assert "From the community" in digest_fallback(signals), key
