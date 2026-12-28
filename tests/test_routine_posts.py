@@ -659,3 +659,11 @@ async def test_digest_revisions_include_backup_remote_branches(git_repo):
         git_repo, since=now - timedelta(days=1), until=now + timedelta(days=1), base="origin/master"
     )
     assert revs == ["origin/master", "backup/live-work"]
+
+
+def test_zin_coordination_commits_are_muted():
+    from chaosx_bot.routine_posts import _muted_subject
+
+    assert _muted_subject("Join zin/tutorial-20261227 at 065c06d80 for round 1")
+    assert _muted_subject("Save point: realm pages of the nine great realms, not built yet")
+    assert not _muted_subject("Playable build of 27 December: opening film, realm page")

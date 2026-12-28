@@ -170,6 +170,8 @@ _AREA_RULES: tuple[tuple[str, str], ...] = (
     ("gfx/super_events", "super-event art"),
     ("gfx/loadingscreens", "loading screens"),
     ("gfx", "other art"),
+    ("art/", "art"),
+    ("audio/", "sound"),
     ("events/", "event content"),
     ("common/decisions/", "decisions"),
     ("common/focus_trees/", "focus trees"),
@@ -211,10 +213,17 @@ _LINK_RENAME_RE = re.compile(
 )
 
 
+# ZIN's work branches coordinate through the backup repo ("Join zin/… at <sha> for round 1") and save WIP points
+# ("Save point: …"): neither is a change a player would notice.
+_COORDINATION_RE = re.compile(r"^(join\s+\S+\s+at\s+\S+|save point\s*:)", re.IGNORECASE)
+
+
 def _muted_subject(subject: str) -> bool:
-    """True for bookkeeping or link/owner-rename subjects: not a change to the mod itself."""
+    """True for bookkeeping, coordination or link/owner-rename subjects: not a change to the mod itself."""
     text = (subject or "").strip()
-    return bool(text) and bool(_BOOKKEEPING_RE.match(text) or _LINK_RENAME_RE.match(text))
+    return bool(text) and bool(
+        _BOOKKEEPING_RE.match(text) or _LINK_RENAME_RE.match(text) or _COORDINATION_RE.match(text)
+    )
 
 
 # --------------------------------------------------------------------------------------
@@ -371,7 +380,7 @@ async def refresh_repo(repo: Path, *, timeout: int = 120) -> bool:
             code, _out, _err = await _run(
                 ["git", "fetch", "--quiet", remote, f"+refs/heads/*:refs/remotes/{remote}/*"],
                 cwd=repo,
-                timeout=timeout,
+                timeout=max(timeout, 600),
             )
             ok = ok or code == 0
     return ok
