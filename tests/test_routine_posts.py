@@ -429,6 +429,11 @@ def test_area_label_maps_paths_to_player_areas_and_hides_internal_work():
 
 
 def test_size_band_orders_emphasis_without_numbers():
+    # Relative bands once the total is known: a 1,000-commit week must not label every area "most of the week".
+    assert size_band(747, total=2800) == "took a large share of the week"
+    assert size_band(2000, total=2800) == "took most of the week's work"
+    assert size_band(150, total=2800) == "saw a few changes"
+    assert size_band(30, total=2800) == "was touched lightly"
     # Thresholds are commits, not files: one bulk art export must not outrank a week of systems commits.
     assert size_band(200) == "took most of the week's work"
     assert size_band(80) == "took a large share of the week"

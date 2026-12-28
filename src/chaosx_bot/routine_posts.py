@@ -537,8 +537,23 @@ def area_label(path: str) -> str | None:
     return "other content"
 
 
-def size_band(weight: int) -> str:
-    """Plain-language weight of an area, so the model can order emphasis without quoting statistics."""
+def size_band(weight: int, *, total: int | None = None) -> str:
+    """Plain-language weight of an area, so the model can order emphasis without quoting statistics.
+
+    With ``total`` (the sum of all area counts) the bands are shares of the whole week: a busy week with 1,000+
+    commits across branches would otherwise label every area "took most of the week's work" (2026-12-28).
+    """
+    if total and total > 0:
+        share = weight / total
+        if share >= 0.45:
+            return "took most of the week's work"
+        if share >= 0.2:
+            return "took a large share of the week"
+        if share >= 0.1:
+            return "saw solid work"
+        if share >= 0.04:
+            return "saw a few changes"
+        return "was touched lightly"
     if weight >= 120:
         return "took most of the week's work"
     if weight >= 60:
@@ -593,7 +608,11 @@ async def git_change_areas(
             seen_areas.add(label)
             counts[label] = counts.get(label, 0) + 1
     ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))[: max(1, limit)]
-    return [{"area": label, "commits": commits, "band": size_band(commits)} for label, commits in ranked]
+    total = sum(counts.values())
+    return [
+        {"area": label, "commits": commits, "band": size_band(commits, total=total)}
+        for label, commits in ranked
+    ]
 
 
 def change_area_facts_line(areas: list[dict[str, Any]]) -> str:
