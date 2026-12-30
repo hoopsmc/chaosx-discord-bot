@@ -69,7 +69,7 @@ UPDATES = Channel(1516054706286235768, "⭐┃updates", "Mod and tool releases, 
 SOCIAL_POSTS = Channel(
     1579787077665427506,
     "📡┃social-posts",
-    "Hoops' posts elsewhere; hide in Channels & Roles.",
+    "Factory social feed (hide it in Channels & Roles).",
 )
 SOCIAL_POSTS_ROLE_ID = 1579788037733355601
 # Development pictures and clips (Hoops, 2026-12-30). Everyone reads, only the team posts;
