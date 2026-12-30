@@ -8,19 +8,23 @@
   <a href="https://hoi4factory.app/wiki/tools/chaosx"><b>ChaosX commands</b></a> · <a href="https://hoi4factory.app/wiki/tools">All guides</a> · <a href="#hoi4-factory-tools">Compare</a>
 </p>
 
-Ask about Chaos Redux, look up a game command or see how a focus tree fits together in [the HOI4 Factory Discord](https://discord.gg/rAXesGcT2t).
+Ask about Chaos Redux, look up a game command or see how a focus tree fits together in Discord.
 
-## Try it in Discord
+## Try ChaosX
 
-- Mention `@ChaosX` with a question such as “How do I add an existing mod to Setup?”
+- In **help-center**, ask “How do I add an existing mod to Setup?” You can attach a screenshot or paste an error without tagging `@ChaosX`.
 - Use `/preview`, choose **Focus tree** and enter a country tag or tree name. Choose **Event chain** to trace the events that follow a choice.
 - Try `/docs query:add_political_power` for script documentation or `/status` for the latest tool releases.
 
 [![The Harbor Republic focus tree grows branch by branch in an offline HOI4 Agent Tools preview](https://hoi4factory.app/img/workshop/focus-tree.gif)](https://hoi4factory.app/blog/hoi4-agent-tools/loop-tree.mp4)
 
-[Watch the tree take shape](https://hoi4factory.app/blog/hoi4-agent-tools/loop-tree.mp4). This animation shows how HOI4 Agent Tools renders a focus tree offline. ChaosX uses the same renderer to attach a picture to its Discord reply.
+HOI4 Agent Tools draws this focus tree offline. ChaosX uses the same renderer to attach a still image to its reply.
 
 For private help with your own setup, use `/link` to connect your HOI4 Factory account and opt in to sharing.
+
+<p align="center">
+  <a href="https://discord.gg/rAXesGcT2t"><img src="https://hoi4factory.app/img/workshop/cards/discord.gif" width="100%" alt="Join the HOI4 Factory Discord"></a>
+</p>
 
 ## HOI4 Factory tools
 
