@@ -69,9 +69,16 @@ UPDATES = Channel(1516054706286235768, "⭐┃updates", "Mod and tool releases, 
 SOCIAL_POSTS = Channel(
     1579787077665427506,
     "📡┃social-posts",
-    "Hoops' posts elsewhere; hide it in Channels & Roles.",
+    "Hoops' posts elsewhere; hide in Channels & Roles.",
 )
 SOCIAL_POSTS_ROLE_ID = 1579788037733355601
+# Development pictures and clips (Hoops, 2026-12-30). Everyone reads, only the team posts;
+# posts go out as the bot itself.
+SHOWCASE = Channel(
+    1587769745795588202,
+    "🖼️┃showcase",
+    "Dev pictures and clips.",
+)
 
 GENERAL = Channel(1395459672055480344, "💬┃jazz-and-conversation", "General Chaos Redux conversation.")
 LORE = Channel(1395469248440045761, "📖┃mod-lore", "Mod lore and event connections.")
@@ -94,7 +101,7 @@ TESTING = Channel(1515282653736079381, "🔎┃testers-hub", "Testing queue (`/p
 HELP_CENTER = Channel(
     1576569379028598914,
     "🆘┃help-center",
-    "**Ask anything, no mention needed.** Tools, setup, workflow, the mod, the server.",
+    "**Ask anything, no mention needed.** Tools, setup, workflow, the mod.",
 )
 VIBE_CODING = Channel(1507115022537461861, "💻┃vibe-coding-general", "Vibe-coding and dev discussion.")
 SKILLS_FORUM = Channel(1564173204858085480, "🧙‍♂️┃skills-tools-workflows", "Skills, tools and workflows forum.", "forum")
@@ -105,7 +112,7 @@ JAM_ANNOUNCEMENTS = Channel(
     1576588369302126693, "📣┃jam-announcements", "Jam news: start dates, themes, deadlines and winners.",
     "announcement", in_guide=False,
 )
-JAM_INFO = Channel(1576583812031193298, "📜┃jam-info", "How jams work, prizes and the current status.")
+JAM_INFO = Channel(1576583812031193298, "📜┃jam-info", "How jams work, prizes and status.")
 JAM_DISCUSSION = Channel(1576588371902595283, "💬┃jam-discussion", "Talk about the jam.", in_guide=False)
 JAM_IDEAS = Channel(1576588373093777408, "💡┃jam-ideas", "Jam theme and challenge ideas.", in_guide=False)
 JAM_GITHUB = Channel(1576588374523773100, "🐙┃jam-github", "Repos and GitHub links for jam entries.", in_guide=False)
@@ -118,7 +125,7 @@ VOICE_SECOND = Channel(1395466914246955069, "🏢┃custerdome", "Second voice c
 MULTIPLAYER = Channel(1396546837065765115, "👥┃multiplayer", "Multiplayer discussion.")
 
 VOICE_CHAOSX = Channel(1553693069210165319, "🔴┃chaosx-live", "Talk to ChaosX by voice.", "voice")
-BOT_SPAM = Channel(1396551514469699765, "🤖┃bot-spam", "Casual chat with ChaosX and other bots.")
+BOT_SPAM = Channel(1396551514469699765, "🤖┃bot-spam", "Casual chat with ChaosX and bots.")
 OFF_TOPIC = Channel(1525485352742031400, "🗑️┃off-topic", "Off-topic discussion.")
 
 CATEGORY_INFORMATION = 1523953849356914749
@@ -131,7 +138,7 @@ CATEGORY_MISC = 1395467543094886411
 
 GUIDE_SECTIONS: tuple[Section, ...] = (
     Section(None, "Start", (WELCOME,)),
-    Section(CATEGORY_INFORMATION, "Information", (RULES, ANNOUNCEMENTS, INFO, COMMITS, SOCIAL_POSTS, UPDATES)),
+    Section(CATEGORY_INFORMATION, "Information", (RULES, ANNOUNCEMENTS, INFO, COMMITS, SOCIAL_POSTS, SHOWCASE, UPDATES)),
     # Help center sits under Community, right below introduce-yourself (Hoops 2026-12-05).
     Section(CATEGORY_COMMUNITY, "Community", (GENERAL, LORE, MEMES, INTRODUCTIONS, HELP_CENTER)),
     Section(CATEGORY_SUGGESTIONS, "Suggestions", (EVENT_IDEAS, SUGGESTIONS, ISSUES, TESTING)),
