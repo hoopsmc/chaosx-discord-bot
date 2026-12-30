@@ -1,10 +1,41 @@
 # ChaosX Discord Bot
 
-Website: [hoi4factory.app](https://hoi4factory.app) · Docs: [docs.hoi4factory.app](https://docs.hoi4factory.app)
+<p align="center">
+  <a href="https://hoi4factory.app"><img src="https://hoi4factory.app/img/workshop/cards/website.gif" width="100%" alt="HOI4 Factory website · Tools, downloads and tutorials"></a>
+</p>
 
-Community-facing Discord knowledge bot for the Chaos Redux server (the HOI4 Factory community server), with separate admin tools for operators. It answers questions about Chaos Redux and about the HOI4 Factory tools (HOI4 Agentic Setup, the Agentic HOI4 Modding kit, HOI4 Agent Tools, Live Tools, hoi4-imagegen, the ComfyUI portraits and the 3D workflow), from the tools' repositories, docs.hoi4factory.app and each tool's latest release README. Members who link their HOI4 Factory account and turn on sharing get private, setup-aware help (`/link`).
+<p align="center">
+  <a href="https://hoi4factory.app/wiki/tools/chaosx"><b>ChaosX commands</b></a> · <a href="https://hoi4factory.app/wiki/tools">All guides</a> · <a href="#hoi4-factory-tools">Compare</a>
+</p>
 
-ChaosX is intended for the community to ask bounded questions about the mod and the modding tools while keeping operational/admin actions restricted to the configured owner Discord user ID. Public token-consuming commands are rate-limited and length-limited.
+Ask about Chaos Redux, look up a game command or see how a focus tree fits together in [the HOI4 Factory Discord](https://discord.gg/rAXesGcT2t).
+
+## Try it in Discord
+
+- Mention `@ChaosX` with a question such as “How do I add an existing mod to Setup?”
+- Use `/preview`, choose **Focus tree** and enter a country tag or tree name. Choose **Event chain** to trace the events that follow a choice.
+- Try `/docs query:add_political_power` for script documentation or `/status` for the latest tool releases.
+
+[![The Harbor Republic focus tree grows branch by branch in an offline HOI4 Agent Tools preview](https://hoi4factory.app/img/workshop/focus-tree.gif)](https://hoi4factory.app/blog/hoi4-agent-tools/loop-tree.mp4)
+
+[Watch the tree take shape](https://hoi4factory.app/blog/hoi4-agent-tools/loop-tree.mp4). This animation shows how HOI4 Agent Tools renders a focus tree offline. ChaosX uses the same renderer to attach a picture to its Discord reply.
+
+For private help with your own setup, use `/link` to connect your HOI4 Factory account and opt in to sharing.
+
+## HOI4 Factory tools
+
+| Tool | What it does | How to get it |
+| --- | --- | --- |
+| [HOI4 Agentic Setup](https://github.com/hoopsmc/HOI4-Mod-Setup) | Creates a mod or updates an existing project. | [Desktop app](https://hoi4factory.app/downloads) or [browser ZIP export](https://hoi4factory.app/setup/) |
+| [Agentic HOI4 Modding](https://github.com/hoopsmc/Agentic-HOI4-Modding) | Gives a coding agent HOI4 skills, specialist agents and an offline wiki. | Desktop or browser Setup |
+| [HOI4 Agent Tools](https://github.com/hoopsmc/hoi4-agent-tools) | Checks scripts and previews focus trees, maps and interfaces. | Desktop Setup |
+| [HOI4 Imagegen](https://github.com/hoopsmc/hoi4-imagegen-mcp) | Makes icons, flags and event art in game formats. | Desktop Setup |
+| [HOI4 Portraits for ComfyUI](https://github.com/hoopsmc/comfyui-hoi4-portraits) | Turns reference photos into painted leader portraits. | Desktop Setup with ComfyUI or RunPod |
+| [HOI4 Blender Tools](https://github.com/hoopsmc/hoi4-blender-tools) | Imports, checks and exports models and animations. | Desktop Setup’s 3D workflow or separate add-on |
+| [HOI4 Live Tools](https://github.com/hoopsmc/HOI4-Live-Tools) | Lets an agent playtest a mod in the running game. | Desktop Setup on Windows and macOS. Separate Linux reader |
+| [HOI4 Script Extender](https://github.com/hoopsmc/hoi4-script-extender) | Lets scripts react to battles and change terrain. | Separate Windows install |
+| [HOI4 Engine Accelerator](https://github.com/hoopsmc/hoi4-engine-accelerator) | Explores faster simulation for playtests. | Experimental, no release yet |
+| [ChaosX Bot](https://github.com/hoopsmc/chaosx-discord-bot) | Answers questions about Chaos Redux and Factory tools in Discord. | Separate Discord bot |
 
 ## What it does now
 
@@ -18,19 +49,17 @@ ChaosX is intended for the community to ask bounded questions about the mod and 
 - Bot presence/description: `Chaos Redux community knowledge bot` / watching `Chaos Redux ops`.
 - Bot profile description: `Ask ChaosX questions about Chaos Redux events, scenarios, mechanics, testing, and mod info.`
 - Public limits by default: broad `/ask` and direct-mention asks are not limited (`CHAOSX_PUBLIC_ASK_LIMIT_PER_HOUR=-1`), 20 scripted read-only commands per user/hour, and long pastes are answered (no 600-character cap). The web and app chat (`/assistant`) is capped at 8 questions a day per account, up to 2,000 characters each.
-- Broad ask model override: `CHAOSX_ASK_PROVIDER=openai-codex`, `CHAOSX_ASK_MODEL=gpt-5.6-luna`, `CHAOSX_ASK_REASONING_EFFORT=medium`.
-- Public Hermes-backed commands run with the `safe` toolset and a public prompt boundary: answer only Chaos Redux/mod/server-use questions, refuse dangerous/off-topic requests, do not perform external actions, and include repo/vault/spec/code paths only when explicitly asked. Public `/ask` uses a prebuilt SQLite/FTS index over the Chaos Redux repo plus whitelisted Chaos Redux Vault folders, with `.env`, token notes, `.obsidian`, raw ingest, logs, and private/non-project paths excluded. Model-backed bot answers store their bot message ID in local SQLite; when a community member replies to a stored ChaosX answer, only that reply chain is injected as low-priority context. When Hoops mentions ChaosX or replies to one of its messages, the message routes through owner/admin mode automatically.
-- Approved `/event-idea` outputs are quietly captured to the Chaos Redux vault, refresh the vault index/reference notes/log, and auto-create a sanitized forum post in `CHAOSX_COMMUNITY_EVENT_IDEAS_CHANNEL_ID`. Approved `/suggestion` outputs are quietly captured to the vault and refresh indexes/logs.
-- Protected autonomous server-management model override: `CHAOSX_OPERATOR_PROVIDER=openai-codex`, `CHAOSX_OPERATOR_MODEL=gpt-5.6-luna`, `CHAOSX_OPERATOR_REASONING_EFFORT=xhigh`.
+- Public questions use the local search index. When someone replies to a previous answer, ChaosX includes that reply chain for context.
+- Approved event ideas go to the configured forum channel. ChaosX records approved suggestions and ideas in the project notes.
 - Provides:
-  - `/help` — public community command guide.
-  - `/ask`, direct `@ChaosX <question>` mentions, `/suggestion`, `/event-idea` — public AI-backed Chaos Redux question/drafting commands.
-  - `/event`, `/preview`, `/scenario`, `/cluster`, `/status` — public scripted Chaos Redux knowledge commands. `/event` automatically attaches related MCP-rendered focus trees, an event-chain diagram, and offline scripted-GUI previews. `/preview type:<Focus tree|Event chain|Tech tree|Scripted GUI|Interface window> query:<name>` is the one direct visual command for narrower event, country, tree, internal event ID, technology, GUI, and window-name lookups. `/status` ends with each modding tool's latest GitHub release (cached for an hour).
+  - `/help`. public community command guide.
+  - `/ask`, direct `@ChaosX <question>` mentions, `/suggestion`, `/event-idea`. public AI-backed Chaos Redux question/drafting commands.
+  - `/event`, `/preview`, `/scenario`, `/cluster`, `/status`. public scripted Chaos Redux knowledge commands. `/event` automatically attaches related MCP-rendered focus trees, an event-chain diagram, and offline scripted-GUI previews. `/preview type:<Focus tree|Event chain|Tech tree|Scripted GUI|Interface window> query:<name>` is the one direct visual command for narrower event, country, tree, internal event ID, technology, GUI, and window-name lookups. `/status` ends with each modding tool's latest GitHub release (cached for an hour).
   - `/event-idea` formats a rough event idea with name, ID placeholder, optional type/cluster/evolutions/world-end/scenario/easter-egg fields, baseline description, testing notes, and overlap/gap notes. When approved, ChaosX also creates a sanitized forum post in the configured event-ideas channel.
-  - `/report kind:<bug|idea> description:<text>` — the quick way to report a bug or an idea for any tool, the website or the mod. ChaosX writes the issue in its own words (one follow-up question at most), checks the target repository's open issues, and files it (a comment when one already covers it), then logs it in the owner's private channel (`CHAOSX_ISSUE_DRAFTS_CHANNEL_ID`). The member gets the link; a filing that fails waits in that channel for the owner's File. Ordinary messages that describe a bug or an idea are recognised the same way.
-  - `/issue` — opens a report form, retrieves similar open and closed issues from `CHAOSX_GITHUB_REPO`, and gives those candidates to the AI completeness/duplicate review before publication. A clear duplicate is rejected with a link to the existing issue; if GitHub cannot be checked, ChaosX fails closed rather than risk posting a duplicate. Approved bug/crash/enhancement/balance/cosmetic/general reports are filed as GitHub issues right away (the owner can turn that off with `CHAOSX_ISSUE_DRAFTS_AUTO_FILE=false`, which sends them to the review channel instead); bug/crash forms require relevant `error.log` lines, while other report types use expected/desired-result fields instead.
-  - `/playtest queue` shows the tester queue and the testing ballot. `/playtest report observation:<text> [event_id:<id>]` records informal tester observations that are not ready for GitHub; `/playtest summary` shows recent reported playtests. `/playtest schedule request:<plain English>` is protected and AI-powered: it stores a local draft and returns a private plan/ready-to-post message, but does not create a Discord Scheduled Event or public post unless Hoops confirms a follow-up action.
-  - `/admin ...` — private owner/operator ask, health, sync, reindex, XLSX validation, automation, auto-scan, jobs, and permissions-audit command family. `/admin validate-workbook` reports duplicate/invalid IDs, required-field gaps, evolution-stage gaps, and broken event/cluster references without changing the workbook. `/admin automation` explains what each automation does and where it posts. `/admin ask` is the main private catch-all for server and project operations, including scoped follow-up memory, plain-text member resolution, and explicit recent channel/user message analysis; `/admin help` shows only owner/admin tools.
+  - `/report kind:<bug|idea> description:<text>`. the quick way to report a bug or an idea for any tool, the website or the mod. ChaosX writes the issue in its own words (one follow-up question at most), checks the target repository's open issues, and files it (a comment when one already covers it), then logs it in the owner's private channel (`CHAOSX_ISSUE_DRAFTS_CHANNEL_ID`). The member gets the link; a filing that fails waits in that channel for the owner's File. Ordinary messages that describe a bug or an idea are recognised the same way.
+  - `/issue`. opens a report form, retrieves similar open and closed issues from `CHAOSX_GITHUB_REPO`, and gives those candidates to the AI completeness/duplicate review before publication. A clear duplicate is rejected with a link to the existing issue; if GitHub cannot be checked, ChaosX fails closed rather than risk posting a duplicate. Approved bug/crash/enhancement/balance/cosmetic/general reports are filed as GitHub issues right away (the owner can turn that off with `CHAOSX_ISSUE_DRAFTS_AUTO_FILE=false`, which sends them to the review channel instead); bug/crash forms require relevant `error.log` lines, while other report types use expected/desired-result fields instead.
+  - `/playtest queue` shows the tester queue and the testing ballot. `/playtest report observation:<text> [event_id:<id>]` records informal tester observations that are not ready for GitHub; `/playtest summary` shows recent reported playtests. `/playtest schedule request:<plain English>` is protected and AI-powered: it stores a local draft and returns a private plan/ready-to-post message, but does not create a Discord Scheduled Event or public post unless the server owner confirms a follow-up action.
+  - `/admin ...`. private owner/operator ask, health, sync, reindex, XLSX validation, automation, auto-scan, jobs, and permissions-audit command family. `/admin validate-workbook` reports duplicate/invalid IDs, required-field gaps, evolution-stage gaps, and broken event/cluster references without changing the workbook. `/admin automation` explains what each automation does and where it posts. `/admin ask` is the main private catch-all for server and project operations, including scoped follow-up memory, plain-text member resolution, and explicit recent channel/user message analysis; `/admin help` shows only owner/admin tools.
   - Auto-scan automation checks each new allowed-guild message with local rules only. The local scanner only decides whether to engage; all public auto-scan answer, banter, and soft-warning text is generated by the configured public model. Auto-scan answers exact event/scenario/cluster/status/testing/server-help questions from local/catalog context, seeds reply-chain memory for replies to those auto-answers, joins explicit conversations about ChaosX/the bot with dynamic model-written banter, and posts warning notices to `CHAOSX_AUTO_SCAN_NOTIFY_CHANNEL_ID` or `CHAOSX_AUTOMATION_REMINDER_CHANNEL_ID`.
   - Weekly content-dump automation posts to `CHAOSX_CONTENT_DUMP_CHANNEL_ID` only when enough fresh images/assets exist; it stays silent rather than posting a text-only dump.
 - Stores a local SQLite audit log in `CHAOSX_DB_PATH`.
@@ -39,26 +68,22 @@ ChaosX is intended for the community to ask bounded questions about the mod and 
 
 ChaosX is a bot account, not a self-bot. Do not use a normal Discord user token.
 
-Hoops currently wants ChaosX to have maximum server control, while keeping execution owner-only under `/admin ask`:
-
-- Administrator
-
-If reverting to a narrow setup later, use:
+For community questions and previews, use these Discord permissions and settings.
 
 - View Channels
 - Send Messages
 - Embed Links
-- Attach Files only if needed later
+- Attach Files for previews
 - Read Message History where `/admin ask` message-analysis workflows need it
 - Message Content Intent in the Developer Portal is needed for direct `@ChaosX <question>` asks, replies to ChaosX answers, owner-requested message analysis, and auto-scan. ChaosX still ignores bots/webhooks, DMs, unauthorized guilds, slash-like messages, excluded channels, direct mentions/replies already handled by the ask path, and any auto-scan candidate below `CHAOSX_AUTO_SCAN_MIN_CONFIDENCE`. The gate itself is local; any public auto-scan post is model-generated.
-- Create Events only after Hoops explicitly confirms a follow-up action from a playtest draft. `/playtest schedule` itself is draft-only and does not create Discord Scheduled Events.
+- Create Events only after the server owner confirms a follow-up action from a playtest draft. `/playtest schedule` itself is draft-only and does not create Discord Scheduled Events.
 
 `/admin ask` remains runtime-gated to the configured owner ID before any protected operation runs. Do not expose separate public moderation/member-management commands unless explicitly requested.
 
 ## Setup
 
 ```bash
-cd /mnt/c/Users/klimp/Documents/Projects/chaosx-discord-bot
+cd /path/to/chaosx-discord-bot
 uv sync --extra dev
 cp .env.example .env
 # edit .env locally; never paste the token in Discord
@@ -79,7 +104,7 @@ node dist/bin/setup.js --diagnose
 
 Point `CHAOSX_FOCUS_MCP_COMMAND` at `node` and `CHAOSX_FOCUS_MCP_ARGS` at that checkout's `dist/bin/stdio.js`. Without a config file at `CHAOSX_FOCUS_MCP_CONFIG_PATH` the bot writes a minimal one itself (the mod checkout is the only workspace). A config file written for 1.x is not valid for 4.x: regenerate it with `hoi4-agent-tools-setup --init`.
 
-The private ChaosX tools (`chaosx.visual_revision`, `chaosx.focus_country_assets`) are not in the public package. They live in the Chaos Redux vault as `hoi4-agent-tools-plugin/chaosx-plugin.mjs` and load through the `plugins` key of the server config, which the bot adds to the isolated config it writes for every session (`CHAOSX_FOCUS_MCP_PLUGINS`, default: the file inside `OBSIDIAN_VAULT_PATH`). The old `HOI4_AGENT_TOOLS_CHAOSX` environment flag is gone.
+The optional visual revision and country asset tools require a separate plugin. The public package does not include it.
 
 `/docs query:<text>` searches the game docs and the Paradox wiki through `hoi4.reference_search` and `hoi4.reference_read` (never the host's script-doc dump), and `/preview type:Interface window query:<window>` renders any `interface/*.gui` window with `hoi4.gui_render`.
 
@@ -118,11 +143,3 @@ uv run python -m chaosx_bot.main
 ```
 
 The second command should exit with a missing-token error unless `.env` has `CHAOSX_DISCORD_TOKEN`.
-
-## Next implementation steps
-
-1. Add the real Chaos Redux guild ID to `.env`.
-2. Start the bot and run `/health` privately.
-3. Run `/inventory` in the target server and save the baseline output.
-4. Add command groups incrementally: playtest scheduling, issue drafts, GitHub webhook receiver.
-5. Keep write-capable features behind explicit owner confirmation.
