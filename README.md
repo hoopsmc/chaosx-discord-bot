@@ -5,12 +5,19 @@
 </p>
 
 <p align="center">
+  <a href="https://discord.gg/rAXesGcT2t"><img alt="Discord" src="https://img.shields.io/badge/Discord-Join%20Community-7289da?logo=discord&logoColor=white"></a>
+  <a href="https://www.youtube.com/@ChaosRedux"><img alt="YouTube" src="https://img.shields.io/badge/YouTube-Chaos%20Redux-ff0000?logo=youtube&logoColor=white"></a>
+  <a href="https://ko-fi.com/hoopsmccann"><img alt="Ko-fi" src="https://img.shields.io/badge/Ko--fi-Support%20the%20Project-ff5e5b?logo=kofi&logoColor=white"></a>
+  <a href="https://github.com/hoopsmc/chaosx-discord-bot/issues"><img alt="Issues" src="https://img.shields.io/badge/Bugs%20%26%20Ideas-Issues-24292f?logo=github&logoColor=white"></a>
+</p>
+
+<p align="center">
   <a href="https://hoi4factory.app/wiki/tools/chaosx"><b>ChaosX commands</b></a> · <a href="https://hoi4factory.app/wiki/tools">All guides</a> · <a href="#hoi4-factory-tools">Compare</a>
 </p>
 
-Ask about Chaos Redux, look up a game command or see how a focus tree fits together in Discord.
+Ask about Chaos Redux, look up a game command or see how a focus tree fits together in [the HOI4 Factory Discord](https://discord.gg/rAXesGcT2t).
 
-## Try ChaosX
+## Using ChaosX
 
 - In **help-center**, ask “How do I add an existing mod to Setup?” You can attach a screenshot or paste an error without tagging `@ChaosX`.
 - Use `/preview`, choose **Focus tree** and enter a country tag or tree name. Choose **Event chain** to trace the events that follow a choice.
