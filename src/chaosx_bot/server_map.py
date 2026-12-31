@@ -62,7 +62,7 @@ COMMITS = Channel(
 # #git-commits is opt-in (Hoops, 2026-12-07): @everyone cannot view it, this role can. Nobody is given it automatically;
 # members tick "Git commits" in Channels & Roles (an onboarding prompt that is not part of the join flow).
 COMMITS_ROLE_ID = 1579458318504558632
-UPDATES = Channel(1516054706286235768, "⭐┃updates", "Mod and tool releases, devlogs, workflow changes.")
+UPDATES = Channel(1516054706286235768, "⭐┃updates", "Releases, devlogs and workflow changes.")
 # Hoops' posts from everywhere else, pulled in by social_feed.py (2026-12-08). Visible to @everyone by default
 # (Hoops: "make the channel visible for all users, they can later make it invisible"); the "No social posts" role
 # denies View, so ticking it in Channels & Roles -> Optional channels hides the channel again.
@@ -80,9 +80,15 @@ SHOWCASE = Channel(
     "Dev pictures and clips.",
 )
 
-GENERAL = Channel(1395459672055480344, "💬┃jazz-and-conversation", "General Chaos Redux conversation.")
-LORE = Channel(1395469248440045761, "📖┃mod-lore", "Mod lore and event connections.")
-MEMES = Channel(1395467818761453649, "😂┃memes-images-links", "Chaos Redux/HOI4 memes, images and links.")
+GENERAL = Channel(1395459672055480344, "💬┃jazz-and-conversation", "General conversation.")
+LORE = Channel(1395469248440045761, "📖┃mod-lore", "Lore and event connections.")
+# ZIN universe chat (Hoops, 2026-12-30): opt-in, visible only to members who pick ZIN as an interest.
+ZIN = Channel(
+    1588228357332664370,
+    "🌌┃zin",
+    "ZIN universe chat; opt in via Channels & Roles.",
+)
+MEMES = Channel(1395467818761453649, "😂┃memes-images-links", "Memes, images and links.")
 INTRODUCTIONS = Channel(1523951448063479930, "🙋🏻‍♂️┃introduce-yourself", "Introduce yourself.")
 
 EVENT_IDEAS = Channel(
@@ -96,15 +102,15 @@ ISSUES = Channel(
     "⚠️┃issues",
     "Bugs and requests: **Report an issue** / `/issue`.",
 )
-TESTING = Channel(1515282653736079381, "🔎┃testers-hub", "Testing queue (`/playtest queue`) and reports.")
+TESTING = Channel(1515282653736079381, "🔎┃testers-hub", "Testing queue (`/playtest queue`).")
 
 HELP_CENTER = Channel(
     1576569379028598914,
     "🆘┃help-center",
-    "**Ask anything, no mention needed.** Tools, setup, workflow, the mod.",
+    "**Ask anything, no mention needed.** Tools, setup, workflow.",
 )
-VIBE_CODING = Channel(1507115022537461861, "💻┃vibe-coding-general", "Vibe-coding and dev discussion.")
-SKILLS_FORUM = Channel(1564173204858085480, "🧙‍♂️┃skills-tools-workflows", "Skills, tools and workflows forum.", "forum")
+VIBE_CODING = Channel(1507115022537461861, "💻┃vibe-coding-general", "Vibe-coding discussion.")
+SKILLS_FORUM = Channel(1564173204858085480, "🧙‍♂️┃skills-tools-workflows", "Skills, tools and workflows.", "forum")
 MODDING_IDEAS = Channel(1524417325988577352, "💩┃modding-ideas-challenges", "Modding ideas and challenges.", "forum")
 # Modding jam: a role-gated category (Hoops, 2026-11-29). Everyone in the server on 2026-11-29 got the
 # "Interest · Modding jams" role once; new members opt in (onboarding or Channels & Roles → "Modding jams").
@@ -140,7 +146,7 @@ GUIDE_SECTIONS: tuple[Section, ...] = (
     Section(None, "Start", (WELCOME,)),
     Section(CATEGORY_INFORMATION, "Information", (RULES, ANNOUNCEMENTS, INFO, COMMITS, SOCIAL_POSTS, SHOWCASE, UPDATES)),
     # Help center sits under Community, right below introduce-yourself (Hoops 2026-12-05).
-    Section(CATEGORY_COMMUNITY, "Community", (GENERAL, LORE, MEMES, INTRODUCTIONS, HELP_CENTER)),
+    Section(CATEGORY_COMMUNITY, "Community", (GENERAL, LORE, ZIN, MEMES, INTRODUCTIONS, HELP_CENTER)),
     Section(CATEGORY_SUGGESTIONS, "Suggestions", (EVENT_IDEAS, SUGGESTIONS, ISSUES, TESTING)),
     Section(CATEGORY_VIBE_CODING, "Vibe-coding", (VIBE_CODING, SKILLS_FORUM, MODDING_IDEAS)),
     Section(
