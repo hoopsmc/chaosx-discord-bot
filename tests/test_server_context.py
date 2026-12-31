@@ -730,3 +730,16 @@ def test_public_model_completion_strips_tool_markup() -> None:
     src = pathlib.Path(chaosx_bot.__file__).with_name("bot.py").read_text()
     start = src.index("async def _public_model_completion(")
     assert "strip_tool_call_markup(" in src[start:start + 8000]
+
+def test_channel_reference_skips_channels_hidden_from_everyone():
+    from chaosx_bot.guild_channels import hidden_from_everyone
+
+    guild = "100"
+    optin = {"id": "1", "type": 0, "name": "zin",
+             "permission_overwrites": [{"id": guild, "type": 0, "allow": "0", "deny": "3072"}]}
+    public = {"id": "2", "type": 0, "name": "general",
+              "permission_overwrites": [{"id": guild, "type": 0, "allow": "1024", "deny": "2048"}]}
+    plain = {"id": "3", "type": 0, "name": "plain", "permission_overwrites": []}
+    assert hidden_from_everyone(optin, guild) is True
+    assert hidden_from_everyone(public, guild) is False
+    assert hidden_from_everyone(plain, guild) is False

@@ -421,13 +421,19 @@ INTEREST_ROLES = {
         "yet; it will be announced in the jam announcements channel.",
         "Interested in modding jams",
     ),
+    # The ZIN interest option in onboarding grants the existing badge role, not an "Interest ·" role.
+    "ZIN Fan Club Member": (
+        "ZIN is your thing — the second mod, its own universe of factions, colonies and lore. The ZIN chat channel "
+        "is yours; opt in or out from Channels & Roles, and ZIN work lands in the devlogs alongside Chaos Redux.",
+        "Interested in ZIN",
+    ),
 }
 
 
 # Roles that say the member came here to build, and roles that say they came for the mod itself. Someone who
 # picked only the mod gets a welcome about the mod, not a tool catalogue pushed at them (Hoops, 2026-12-11).
 TOOL_ROLES = frozenset(SKILL_ROLES) | {"Interest · Modding", "Interest · Testing", "Interest · Modding jams"}
-MOD_ROLES = frozenset({"Interest · Mods", "Interest · Lore"})
+MOD_ROLES = frozenset({"Interest · Mods", "Interest · Lore", "ZIN Fan Club Member"})
 
 
 def wants_the_tools(member: discord.Member) -> bool:
@@ -470,5 +476,5 @@ def personal_facts(member: discord.Member) -> list[str]:
     """Durable facts to remember, so the bot knows them before they say a word."""
     answers = onboarding_answers(member)
     facts = [SKILL_ROLES[name][1] for name in answers["skill"][:1]]
-    facts += [INTEREST_ROLES[name][1] for name in answers["interest"][:2]]
+    facts += [INTEREST_ROLES[name][1] for name in answers["interest"][:3]]
     return facts

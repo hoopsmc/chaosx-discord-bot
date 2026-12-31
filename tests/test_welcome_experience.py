@@ -224,3 +224,34 @@ def test_welcome_dm_is_queued_until_onboarding_answers():
     finally:
         bot_module.WELCOME_ANSWER_WAIT_SECONDS = original
     assert sent == [member], "the DM is sent once the wait ends, and only once"
+
+def test_zin_interest_gets_its_own_paragraph_and_fact():
+    member = _member_with("ZIN Fan Club Member")
+    assert welcome.answers_known(member), "the ZIN onboarding role must be recognised"
+    assert welcome.here_for_the_mod(member) is True
+    assert "ZIN" in welcome.personal_paragraph(member)
+    assert "Interested in ZIN" in welcome.personal_facts(member)
+
+
+def test_every_onboarding_role_is_known_to_the_welcome():
+    # Each role an onboarding option grants must be mapped, or the personalised welcome and the
+    # remembered facts are silently skipped for that member.
+    role_names = (
+        "Interest · Mods", "Interest · Testing", "Interest · Modding", "Interest · Lore",
+        "Interest · Modding jams", "ZIN Fan Club Member",
+        "Skill · New to modding", "Skill · Learning", "Skill · Ships mods",
+    )
+    for name in role_names:
+        member = _member_with(name)
+        assert welcome.answers_known(member), name
+        assert welcome.personal_paragraph(member), name
+        assert welcome.personal_facts(member), name
+
+
+def test_multiple_interest_answers_are_all_remembered():
+    member = _member_with("Interest · Mods", "ZIN Fan Club Member")
+    # the paragraph stays one short block; every answer becomes a remembered fact
+    assert welcome.personal_paragraph(member)
+    facts = welcome.personal_facts(member)
+    assert len(facts) == 2
+    assert "Interested in ZIN" in facts

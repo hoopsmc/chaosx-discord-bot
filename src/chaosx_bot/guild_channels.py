@@ -5,7 +5,9 @@ post suggestions, find playtest info). This module fetches the guild's
 channel list over the Discord REST API (with the required User-Agent),
 caches it with a TTL, and renders a compact reference the model can cite:
 category + channel name + topic. Only channels the bot can view are
-returned by the API, so restricted channels never appear.
+returned by the API, and channels hidden from `@everyone` (opt-in ones like
+`👾┃git-commits` or `🌌┃zin`, where the bot has its own overwrite) are dropped
+too, so a public answer never points a member at a channel they cannot see.
 """
 
 from __future__ import annotations
@@ -72,6 +74,23 @@ def format_channel_reference(channels: list[dict[str, Any]]) -> str:
     return reference[:CHANNEL_REFERENCE_MAX_CHARS]
 
 
+VIEW_CHANNEL = 1024
+
+
+def hidden_from_everyone(channel: dict[str, Any], guild_id: int | str) -> bool:
+    """True when the channel's `@everyone` overwrite denies View without also allowing it."""
+    for overwrite in channel.get("permission_overwrites") or []:
+        if str(overwrite.get("id")) != str(guild_id):
+            continue
+        try:
+            allow = int(overwrite.get("allow") or 0)
+            deny = int(overwrite.get("deny") or 0)
+        except (TypeError, ValueError):
+            return False
+        return bool(deny & VIEW_CHANNEL) and not bool(allow & VIEW_CHANNEL)
+    return False
+
+
 class GuildChannels:
     """Cached fetcher for the server's channel layout."""
 
@@ -91,7 +110,10 @@ class GuildChannels:
                 if response.status != 200:
                     raise RuntimeError(f"channels fetch HTTP {response.status}")
                 data: Any = await response.json()
-        return [c for c in data or [] if c.get("type") not in SKIP_CHANNEL_TYPES]
+        return [
+            c for c in data or []
+            if c.get("type") not in SKIP_CHANNEL_TYPES and not hidden_from_everyone(c, self._guild_id)
+        ]
 
     async def refresh(self) -> bool:
         """Fetch the channel list; keep the previous copy on failure."""
