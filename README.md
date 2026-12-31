@@ -25,9 +25,9 @@ Ask about Chaos Redux, look up a game command or see how a focus tree fits toget
 
 [![The Harbor Republic focus tree grows branch by branch in an offline HOI4 Agent Tools preview](https://hoi4factory.app/img/workshop/focus-tree.gif)](https://hoi4factory.app/blog/hoi4-agent-tools/loop-tree.mp4)
 
-HOI4 Agent Tools draws this focus tree offline. ChaosX uses the same renderer to attach a still image to its reply.
+[HOI4 Agent Tools](https://github.com/hoopsmc/hoi4-agent-tools) draws this focus tree offline. ChaosX uses the same renderer to attach a still image to its reply.
 
-For private help with your own setup, use `/link` to connect your HOI4 Factory account and opt in to sharing.
+For private help with your own setup, use `/link` to connect your [HOI4 Factory](https://hoi4factory.app) account and opt in to sharing.
 
 <p align="center">
   <a href="https://discord.gg/rAXesGcT2t"><img src="https://hoi4factory.app/img/workshop/cards/discord.gif" width="100%" alt="Join the HOI4 Factory Discord"></a>
@@ -38,12 +38,12 @@ For private help with your own setup, use `/link` to connect your HOI4 Factory a
 | Tool | What it does | How to get it |
 | --- | --- | --- |
 | [HOI4 Agentic Setup](https://github.com/hoopsmc/HOI4-Mod-Setup) | Creates a mod or updates an existing project. | [Desktop app](https://hoi4factory.app/downloads) or [browser ZIP export](https://hoi4factory.app/setup/) |
-| [Agentic HOI4 Modding](https://github.com/hoopsmc/Agentic-HOI4-Modding) | Gives a coding agent HOI4 skills, specialist agents and an offline wiki. | Desktop or browser Setup |
-| [HOI4 Agent Tools](https://github.com/hoopsmc/hoi4-agent-tools) | Checks scripts and previews focus trees, maps and interfaces. | Desktop Setup |
-| [HOI4 Imagegen](https://github.com/hoopsmc/hoi4-imagegen-mcp) | Makes icons, flags and event art in game formats. | Desktop Setup |
-| [HOI4 Portraits for ComfyUI](https://github.com/hoopsmc/comfyui-hoi4-portraits) | Turns reference photos into painted leader portraits. | Desktop Setup with ComfyUI or RunPod |
-| [HOI4 Blender Tools](https://github.com/hoopsmc/hoi4-blender-tools) | Imports, checks and exports models and animations. | Desktop Setup’s 3D workflow or separate add-on |
-| [HOI4 Live Tools](https://github.com/hoopsmc/HOI4-Live-Tools) | Lets an agent playtest a mod in the running game. | Desktop Setup on Windows and macOS. Separate Linux reader |
+| [Agentic HOI4 Modding](https://github.com/hoopsmc/Agentic-HOI4-Modding) | Gives a coding agent HOI4 skills, specialist agents and an offline wiki. | [Desktop](https://hoi4factory.app/downloads) or [browser Setup](https://hoi4factory.app/setup/) |
+| [HOI4 Agent Tools](https://github.com/hoopsmc/hoi4-agent-tools) | Checks scripts and previews focus trees, maps and interfaces. | [Desktop Setup](https://hoi4factory.app/downloads) |
+| [HOI4 Imagegen](https://github.com/hoopsmc/hoi4-imagegen-mcp) | Makes icons, flags and event art in game formats. | [Desktop Setup](https://hoi4factory.app/downloads) |
+| [HOI4 Portraits for ComfyUI](https://github.com/hoopsmc/comfyui-hoi4-portraits) | Turns reference photos into painted leader portraits. | [Desktop Setup](https://hoi4factory.app/downloads) with ComfyUI or RunPod |
+| [HOI4 Blender Tools](https://github.com/hoopsmc/hoi4-blender-tools) | Imports, checks and exports models and animations. | [Desktop Setup](https://hoi4factory.app/downloads)’s 3D workflow or separate add-on |
+| [HOI4 Live Tools](https://github.com/hoopsmc/HOI4-Live-Tools) | Lets an agent playtest a mod in the running game. | [Desktop Setup](https://hoi4factory.app/downloads) on Windows and macOS. Separate Linux reader |
 | [HOI4 Script Extender](https://github.com/hoopsmc/hoi4-script-extender) | Lets scripts react to battles and change terrain. | [Downloads and supported platforms](https://github.com/hoopsmc/hoi4-script-extender/releases/latest) |
 | [HOI4 Engine Accelerator](https://github.com/hoopsmc/hoi4-engine-accelerator) | Explores faster simulation for playtests. | Experimental, no release yet |
 | [ChaosX Bot](https://github.com/hoopsmc/chaosx-discord-bot) | Answers questions about Chaos Redux and Factory tools in Discord. | Separate Discord bot |
@@ -103,7 +103,7 @@ uv run chaosx-bot
 
 Event-chain rendering also requires Graphviz (`dot`; on Debian/Ubuntu: `sudo apt install graphviz`).
 
-Focus-tree, event-chain, technology, interface and scripted-GUI rendering, and `/docs`, all run through the HOI4 Agent Tools MCP server (4.x, Node.js 22.19 or newer, or 24). The default launcher is `npx -y hoi4-agent-tools@4.22.3`. The mod is one workspace: the bot passes its name (`CHAOSX_FOCUS_MCP_WORKSPACE_NAME`, default `chaos_redux`) to every tool call, and 4.x resolves it by itself (there is no workspace listing tool any more). For a local checkout of the server instead:
+Focus-tree, event-chain, technology, interface and scripted-GUI rendering, and `/docs`, all run through the [HOI4 Agent Tools](https://github.com/hoopsmc/hoi4-agent-tools) MCP server (4.x, Node.js 22.19 or newer, or 24). The default launcher is `npx -y hoi4-agent-tools@4.22.3`. The mod is one workspace: the bot passes its name (`CHAOSX_FOCUS_MCP_WORKSPACE_NAME`, default `chaos_redux`) to every tool call, and 4.x resolves it by itself (there is no workspace listing tool any more). For a local checkout of the server instead:
 
 ```bash
 cd /path/to/hoi4-agent-tools
