@@ -13,3 +13,9 @@ Always:
 - A changed command changes its help text, its test and the README in the same pull request.
 - `tests / pytest` on Linux is the gate. On Windows compare the failing tests with those of `main`.
 - Merging does not deploy. The maintainer deploys.
+
+## Run and project state
+
+- Run `uv run pytest` and then `uv run python -m chaosx_bot.main`. Without `CHAOSX_DISCORD_TOKEN`, startup should report a missing token.
+- For deployment, hand the maintainer the tested revision and any environment changes. Follow `docs/SETUP_LINKS.md` for app registration and invitations.
+- Read `docs/ARCHITECTURE.md` for the current design and open GitHub issues and pull requests for the plan. Use `docs/DEVELOPMENT.md` for local checks. There are no bundled agent skills.
